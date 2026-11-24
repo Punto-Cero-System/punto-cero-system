@@ -10,16 +10,22 @@
     "test": "jest --config ../../jest.config.json",
     "lint": "eslint 'src/**/*.ts' --ignore-pattern 'node_modules'"
   },
-  "keywords": ["punto-cero", "commercial", "foundation", "licensing", "subscription"],
+  "keywords": [
+    "punto-cero",
+    "commercial",
+    "foundation",
+    "licensing",
+    "subscription"
+  ],
   "author": "Punto Cero System",
   "license": "MIT",
   "peerDependencies": {
-    "system-operations": "1.0.0",
-    "system-production": "1.0.0"
+    "system-operations": "workspace:*",
+    "system-production": "workspace:*"
   },
   "dependencies": {
-    "system-operations": "1.0.0",
-    "system-production": "1.0.0"
+    "system-operations": "workspace:*",
+    "system-production": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.6.0",

@@ -10,18 +10,24 @@
     "test": "jest --config ../../jest.config.json",
     "lint": "eslint 'src/**/*.ts' --ignore-pattern 'node_modules'"
   },
-  "keywords": ["punto-cero", "control-plane", "administration", "configuration", "actions"],
+  "keywords": [
+    "punto-cero",
+    "control-plane",
+    "administration",
+    "configuration",
+    "actions"
+  ],
   "author": "Punto Cero System",
   "license": "MIT",
   "peerDependencies": {
-    "system-operations": "1.0.0",
-    "system-production": "1.0.0",
-    "system-commercial": "1.0.0"
+    "system-operations": "workspace:*",
+    "system-production": "workspace:*",
+    "system-commercial": "workspace:*"
   },
   "dependencies": {
-    "system-operations": "1.0.0",
-    "system-production": "1.0.0",
-    "system-commercial": "1.0.0"
+    "system-operations": "workspace:*",
+    "system-production": "workspace:*",
+    "system-commercial": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.6.0",
