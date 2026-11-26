@@ -1,0 +1,20 @@
+{
+  "name": "punto-cero-system-runtime",
+  "version": "1.0.0",
+  "description": "System Runtime Application Entry",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch && node dist/index.js"
+  },
+  "dependencies": {
+    "punto-cero-runtime-platform": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/node": "^20.0.0"
+  }
+}
