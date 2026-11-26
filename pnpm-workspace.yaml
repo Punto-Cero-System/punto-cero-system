@@ -3,6 +3,7 @@ packages:
   - "packages/infrastructure/postgres"
   - "apps/*"
 
-
-
 virtualStoreDir: .pnpm_store
+
+onlyBuiltDependencies:
+  - esbuild
