@@ -1,0 +1,9 @@
+{
+  "consumer_id": "punto-cero-one",
+  "type": "one",
+  "version": "1.0.0",
+  "status": "registered",
+  "capabilities": [],
+  "context_requirements": [],
+  "contract_version": "1.0.0"
+}

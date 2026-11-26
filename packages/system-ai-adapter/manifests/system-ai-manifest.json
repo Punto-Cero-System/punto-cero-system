@@ -1,0 +1,14 @@
+{
+  "consumerId": "system-ai",
+  "consumerType": "system-ai",
+  "version": "1.0.0",
+  "status": "registered",
+  "capabilities": [
+    "system-ai.workspace"
+  ],
+  "metadata": {
+    "vertical": "system-ai",
+    "integration": "consumer-adapter-v1.0",
+    "reference-adapter": "legal"
+  }
+}

@@ -15,6 +15,11 @@
  * @status Foundation
  */
 
+import { ContextIdentity } from './ContextIdentity';
+import { OrganizationContext } from './OrganizationContext';
+import { WorkspaceContext } from './WorkspaceContext';
+import { LicenseContext } from './LicenseContext';
+
 export interface SystemContext {
   identity: ContextIdentity;
   organization: OrganizationContext;

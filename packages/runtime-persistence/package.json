@@ -1,0 +1,6 @@
+{
+  "name": "runtime-persistence",
+  "version": "1.0.0",
+  "description": "Runtime Persistence Provider Layer for Punto Cero System",
+  "main": "src/index.ts"
+}

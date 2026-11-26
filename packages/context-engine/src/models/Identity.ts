@@ -1,74 +1,52 @@
-/** 
+/**
  * @fileoverview Identity Universal Model
- * Represents universal identity for Punto Cero System.
- * 
- * Principles:
- * - Reference-only, no database persistence
- * - No auth state management
- * - No vertical-specific identity types
- * - Composable within SystemContext
- * - Extension of ContextIdentity
- * - System-only identity (institutional/base)
- * 
- * @version 0.1.1
- * @status Implementation
+ * Reference-only identity data. Authentication and persistence live elsewhere.
  */
+
+export type IdentityUniversalStatus = 'active' | 'inactive' | 'pending' | 'deleted';
+export type IdentityUniversalSource = 'system' | 'institutional' | 'base';
 
 export interface IdentityUniversal {
-  /** Identificador único de identidad (System-wide) */
-  identityId: string
-  /** Tipo de identidad */
-  identityType: string
-  /** Status de identidad */
-  status: 'active' | 'inactive' | 'pending' | 'deleted'
-  /** Fuente de la identidad */
-  source: 'system' | 'institutional' | 'base'
-  /** Marca de tiempo de creación */
-  createdAt: string
-  /** Marca de tiempo de última actualización */
-  updatedAt: string
+  identityId: string;
+  identityType: string;
+  status: IdentityUniversalStatus;
+  source: IdentityUniversalSource;
+  createdAt: string;
+  updatedAt: string;
 }
 
-/** 
- * createIdentityUniversal - Factory para crear IdentityUniversal válida
- * 
- * Principles:
- * - Validar campos requeridos
- * - Estructura invariante
- * - Sin autenticación
- * - Sin persistencia
- * - Sin conexión externa
- * 
- * @param options Opciones de creación
- * @returns IdentityUniversal validada
+/**
+ * Creates a structurally valid identity record. Lifecycle state and source are
+ * required inputs; this factory never activates or classifies an identity.
  */
-export function createIdentityUniversal(
-  options: {
-    identityId: string
-    identityType: string
-    status?: 'active' | 'inactive' | 'pending' | 'deleted'
-    source?: 'system' | 'institutional' | 'base'
-    createdAt?: string
-    updatedAt?: string
-  }
-): IdentityUniversal {
-  const now = new Date().toISOString()
-  
-  // Validar campos requeridos
+export function createIdentityUniversal(options: {
+  identityId: string;
+  identityType: string;
+  status: IdentityUniversalStatus;
+  source: IdentityUniversalSource;
+  createdAt?: string;
+  updatedAt?: string;
+}): IdentityUniversal {
   if (!options.identityId || options.identityId.trim() === '') {
-    throw new Error('identityId es requerido')
+    throw new Error('identityId es requerido');
   }
-  
   if (!options.identityType || options.identityType.trim() === '') {
-    throw new Error('identityType es requerido')
+    throw new Error('identityType es requerido');
   }
-  
+  if (!options.status) {
+    throw new Error('status es requerido explícitamente');
+  }
+  if (!options.source) {
+    throw new Error('source es requerido explícitamente');
+  }
+
+  const now = new Date().toISOString();
   return {
     identityId: options.identityId,
     identityType: options.identityType,
-    status: options.status || 'active',
-    source: options.source || 'system',
-    createdAt: options.createdAt || now,
-    updatedAt: options.updatedAt || now
-  }
+    status: options.status,
+    source: options.source,
+    createdAt: options.createdAt ?? now,
+    updatedAt: options.updatedAt ?? now,
+  };
 }

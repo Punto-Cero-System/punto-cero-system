@@ -1,0 +1,6 @@
+{
+  "name": "consumer-adapters",
+  "version": "1.0.0",
+  "description": "L2 Consumer Adapters for Punto Cero System",
+  "main": "src/index.ts"
+}

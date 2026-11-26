@@ -12,6 +12,7 @@
  - llamar consumidores L2
  */
 
+import { IntelligenceContext } from '../models/IntelligenceContext'
 import { createIntelligenceObservation } from '../models/IntelligenceObservation'
 import { IntelligenceObservation } from '../models/IntelligenceObservation'
 

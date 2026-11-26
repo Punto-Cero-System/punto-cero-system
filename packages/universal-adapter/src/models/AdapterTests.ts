@@ -5,7 +5,8 @@
  * Status: S14 - Universal Adapter tests
  */
 
-import { UniversalAdapter, AdapterRequest, AdapterResponse } from './';
+import { UniversalAdapter } from '../adapter';
+import { AdapterRequest } from './AdapterModels';
 
 describe('S14 - UniversalAdapter', () => {
   let adapter: UniversalAdapter;

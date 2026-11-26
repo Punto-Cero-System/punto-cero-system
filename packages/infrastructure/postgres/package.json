@@ -1,0 +1,29 @@
+{
+  "name": "punto-cero-infrastructure-postgres",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Punto Cero System - PostgreSQL infrastructure adapters and connection pool for universal persistence",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "punto-cero",
+    "infrastructure",
+    "postgres",
+    "persistence"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-contracts": "workspace:*",
+    "pg": "^8.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^5.1.0",
+    "@types/pg": "^8.0.0"
+  }
+}

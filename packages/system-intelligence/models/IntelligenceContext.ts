@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 /**
  * IntelligenceContext - Modelo universal para contexto de inteligencia System
  * 

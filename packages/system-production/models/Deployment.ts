@@ -4,9 +4,12 @@
  * Defines deployment configuration, release management, and rollback mechanisms
  * 
  * Constraint: NO modifica S10-S29, solo agrega infraestructura operacional
- */
+*/
+export { DeploymentConfig, HealthCheckTarget } from './Environment';
+export { ReleaseInfo } from './Environment';
 
 export interface DeploymentPlan {
+  /** Deployment configuration */
   /** Unique deployment plan identifier */
   id: string;
   /** Deployment configuration */

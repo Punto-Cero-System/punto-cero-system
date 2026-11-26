@@ -4,6 +4,8 @@
  * Constraint: NO vertical logic (Legal/Medical/Business/One)
  * Constraint: Reuses certified S10-S28 components, reads-only interaction
  */
+import { SystemConfiguration } from './SystemConfiguration';
+import { SystemStatus } from './SystemStatus';
 export interface SystemOperator {
   /** List connected L2 consumer types (counts only, no vertical data) */
   listConnectedConsumers(): { Legal: number; Medical: number; Business: number; One: number };

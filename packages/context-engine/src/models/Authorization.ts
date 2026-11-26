@@ -13,9 +13,8 @@
  * @status Implementation
  */
 
-import { SystemContext } from './context'
-import { IdentityUniversal } from '../Identity/models'
-import { TenantUniversal } from '../models/Tenant'
+import { IdentityUniversal } from './Identity';
+import { TenantUniversal } from './Tenant';
 
 /** 
  * Capability Universal - Tipos de capacidad del System (solo system-owned)

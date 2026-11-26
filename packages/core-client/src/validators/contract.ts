@@ -6,7 +6,6 @@
  * Estos validadores checks que la estructura de requests/responses es compatible
  * con lo definido en packages/contracts, pero no modifican los contratos en sí.
  */
-import { Capability, Context, Consumer, ContractMetadata, CoreContractReference, Workspace } from '../contracts'
 
 /** Resultado de una validación de contrato. */
 export interface ValidationResult {
@@ -160,7 +159,7 @@ export function validateTypeCompatibility(
       break
 
     case 'Consumer':
-      if (!value || typeof name !== 'string') {
+      if (!value || typeof value.name !== 'string') {
         errors.push({
           code: 'ERR_CONTRACT_TYPE',
           message: 'Consumer debe tener campo name: string',

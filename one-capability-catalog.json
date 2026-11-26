@@ -1,0 +1,21 @@
+{
+  "consumer_id": "punto-cero-one",
+  "capabilities": [
+    {
+      "id": "one.community.read",
+      "type": "read"
+    },
+    {
+      "id": "one.community.publish",
+      "type": "write"
+    },
+    {
+      "id": "one.content.share",
+      "type": "write"
+    },
+    {
+      "id": "one.profile.manage",
+      "type": "write"
+    }
+  ]
+}

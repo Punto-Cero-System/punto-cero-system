@@ -16,12 +16,12 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "punto-cero-runtime-infrastructure": "file:../runtime-infrastructure",
-    "punto-cero-runtime-application": "file:../runtime-application",
-    "punto-cero-runtime-api": "file:../runtime-api",
-    "punto-cero-consumer-adapters": "file:../consumer-adapters",
-    "punto-cero-runtime-hardening": "file:../runtime-hardening",
-    "punto-cero-runtime-persistence": "file:../runtime-persistence"
+    "runtime-infrastructure": "workspace:*",
+    "runtime-application": "workspace:*",
+    "runtime-api": "workspace:*",
+    "consumer-adapters": "workspace:*",
+    "runtime-hardening": "workspace:*",
+    "runtime-persistence": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.4.0",

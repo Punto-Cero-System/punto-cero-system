@@ -1,0 +1,38 @@
+{
+  "title": "RuntimeContext",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "tenant",
+    "workspace",
+    "organization",
+    "vertical",
+    "environment"
+  ],
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspace": {
+      "type": "string",
+      "minLength": 1
+    },
+    "organization": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vertical": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

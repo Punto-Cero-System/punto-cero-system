@@ -1,0 +1,38 @@
+{
+  "name": "system-ai-adapter",
+  "version": "1.0.0",
+  "description": "Punto Cero System - System AI Adapter - Consumer adapter for system AI vertical.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "source": "src",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest --config ../../tsconfig.json",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "compile": "tsc --noEmit"
+  },
+  "keywords": "punto-cero system-ai adapter consumer vertical",
+  "author": "Punto Cero System",
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-universal-adapter": "workspace:^",
+    "punto-cero-core-client": "workspace:^",
+    "punto-cero-runtime-contracts": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "jest": "^29.0.0",
+    "@types/jest": "^29.0.0",
+    "ts-jest": "^29.0.0"
+  },
+  "peerDependencies": {},
+  "optionalDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "packages/system-ai-adapter"
+  },
+  "bugs": {
+    "url": "https://github.com/Punto-Cero-System/punto-cero-system/issues"
+  },
+  "homepage": "https://github.com/Punto-Cero-System/punto-cero-system#readme"
+}

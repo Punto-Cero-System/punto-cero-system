@@ -1,0 +1,9 @@
+$ jest --config ../../tsconfig.json
+JSONError: Unexpected non-whitespace character after JSON at position 689 (line 27 column 5) while parsing '{  "compilerOptions": {    "target":' in C:\Users\darwi\punto-cero-system\tsconfig.json
+    at parseJson (C:\Users\darwi\punto-cero-system\.pnpm_store\parse-json@5.2.0\node_modules\parse-json\index.js:29:21)
+    at readConfigFileAndSetRootDir (C:\Users\darwi\punto-cero-system\.pnpm_store\jest-config@29.7.0_@types+node@22.20.5\node_modules\jest-config\build\readConfigFileAndSetRootDir.js:107:47)
+    at readInitialOptions (C:\Users\darwi\punto-cero-system\.pnpm_store\jest-config@29.7.0_@types+node@22.20.5\node_modules\jest-config\build\index.js:392:62)
+    at readConfig (C:\Users\darwi\punto-cero-system\.pnpm_store\jest-config@29.7.0_@types+node@22.20.5\node_modules\jest-config\build\index.js:147:54)
+    at readConfigs (C:\Users\darwi\punto-cero-system\.pnpm_store\jest-config@29.7.0_@types+node@22.20.5\node_modules\jest-config\build\index.js:424:32)
+    at runCLI (C:\Users\darwi\punto-cero-system\.pnpm_store\@jest+core@29.7.0\node_modules\@jest\core\build\cli\index.js:152:29)
+    at Object.run (C:\Users\darwi\punto-cero-system\.pnpm_store\jest-cli@29.7.0_@types+node@22.20.5\node_modules\jest-cli\build\run.js:130:62)

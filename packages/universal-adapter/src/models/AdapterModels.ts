@@ -15,6 +15,8 @@ export interface AdapterRequest {
   payload: any; // Opaque - no business interpretation
   timestamp: string; // ISO date string
   headers?: Record<string, string>;
+  /** Universal context received by the consumer (optional). */
+  context?: unknown;
 }
 
 export interface AdapterResponse {

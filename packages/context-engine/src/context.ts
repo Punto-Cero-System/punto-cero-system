@@ -18,7 +18,7 @@
  * - Composable via SystemContext
  */
 
-/// <reference types="punto-cero-contracts" />
+// (reference removed)
 
 /**
  * ContextIdentity - Represents identity contextual.

@@ -1,0 +1,40 @@
+{
+  "title": "RuntimeExecution",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "execution_reference",
+    "stage",
+    "status"
+  ],
+  "properties": {
+    "execution_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "received",
+        "validating",
+        "executing",
+        "completed",
+        "failed"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "success",
+        "rejected",
+        "error"
+      ]
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

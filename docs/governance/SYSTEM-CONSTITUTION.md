@@ -9,6 +9,13 @@ Punto Cero System L1 es la autoridad arquitectónica y la plataforma común del 
 
 La existencia de una carpeta o un documento no certifica que una capacidad esté implementada, publicada, conectada o lista para producción. Cada capacidad requiere evidencia y un contrato aprobado antes de declararse operativa.
 
+### Capas de acceso e integración
+
+- **Universal Access Layer** gestiona el flujo de autenticación y sesión y solicita a System Core L1 la resolución de identidad y las decisiones de autorización. Core conserva la autoridad canónica; los consumidores no crean un login universal paralelo.
+- **Universal Adapter Layer** es la frontera común para traducir contratos y mediar el uso de contexto/capacidades autorizados por Core hacia consumidores registrados, incluidas las verticales y System AI. No es un sistema de login, no emite la autoridad de Core ni sustituye al Core.
+- La secuencia de autoridad es: usuario → Universal Access Layer → System Core L1; la secuencia de integración es: decisión/contexto autorizado de Core → Universal Adapter Layer → consumidor o System AI.
+- Un gateway de aplicación, un runtime bridge o un adaptador de consumidor no adquiere autoridad de identidad o autorización por el hecho de transportar solicitudes.
+
 ## 2. Qué queda fuera de System
 
 System no es propietario de los modelos, reglas, flujos de trabajo ni datos especializados de las verticales. Legal conserva clientes jurídicos, expedientes, documentos jurídicos, abogados y firmas, procesos legales, agenda jurídica y facturación jurídica. Medical y Business conservan, de igual forma, sus dominios especializados.

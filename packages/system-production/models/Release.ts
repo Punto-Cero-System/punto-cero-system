@@ -1,10 +1,11 @@
-/**
+﻿/**
  * Release Management Models for S30 Production Platform
- * 
+ *
  * Defines release lifecycle, version control, and update workflow management
- * 
+ *
  * Constraint: NO modifica S10-S29, solo agrega infraestructura operacional
- */
+ *
+export { ReleaseInfo } from './Environment';
 
 export interface ReleasePlan {
   /** Unique release plan identifier */

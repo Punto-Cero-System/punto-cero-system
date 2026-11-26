@@ -1,8 +1,9 @@
 /**
  * Types - Tipos reutilizables del Core Client.
  */
-export type { CoreClient, CoreClientConfig, CoreResponse, CoreClientError }
-export type { ClientStatus }
+import type { CoreClient, ClientStatus } from '../client'
+
+export type { CoreClient, ClientStatus }
 
 export interface Request {
   /** Identificador único de la solicitud */
@@ -33,4 +34,26 @@ export interface CoreClientError {
   message: string
   /** Contexto adicional del error (opcional) */
   context?: Record<string, unknown>
+}
+
+/** Configuración del cliente Core. */
+export interface CoreClientConfig {
+  /** Endpoint de conexión al Core L1 */
+  endpoint: string
+  /** Versión del Core */
+  coreVersion: string
+  /** Tiempo de espera en milisegundos */
+  timeout: number
+}
+
+/** Respuesta genérica del Core. */
+export interface CoreResponse<T = any> {
+  /** Identificador de la solicitud correlacionada */
+  id: string
+  /** Indica si la operación fue exitosa */
+  success: boolean
+  /** Resultado de la operación (opcional) */
+  result: T | null
+  /** Error si la operación falló (opcional) */
+  error: CoreClientError | null
 }

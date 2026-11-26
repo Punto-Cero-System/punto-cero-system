@@ -10,13 +10,13 @@
  * @version 0.1.0
  */
 
-import { React } from 'react';
+import type { ReactElement } from 'react';
 
 /**
  * PuntoCeroHome - Página de inicio del portal.
  * Experiencia base sin lógica compleja.
  */
-export function PuntoCeroHome(): React.ReactElement {
+export function PuntoCeroHome(): ReactElement {
   return (
     <main>
       <section className="hero">
@@ -46,7 +46,7 @@ export function PuntoCeroHome(): React.ReactElement {
  * PuntoCeroEcosystem - Sección del ecosistema.
  * Muestra referencias visuales a verticales (placeholders).
  */
-export function PuntoCeroEcosystem(): React.ReactElement {
+export function PuntoCeroEcosystem(): ReactElement {
   return (
     <section id="ecosistema" className="ecosystem">
       <div className="container">
@@ -75,7 +75,7 @@ export function PuntoCeroEcosystem(): React.ReactElement {
  * PuntoCeroVerticals - Sección de verticales.
  * Referencias visuales sin integración real.
  */
-export function PuntoCeroVerticals(): React.ReactElement {
+export function PuntoCeroVerticals(): ReactElement {
   return (
     <section id="verticales" className="verticals">
       <div className="container">
@@ -94,7 +94,7 @@ export function PuntoCeroVerticals(): React.ReactElement {
  * PuntoCeroResources - Sección de recursos.
  * Enlaces y recursos institucionales.
  */
-export function PuntoCeroResources(): React.ReactElement {
+export function PuntoCeroResources(): ReactElement {
   return (
     <section id="recursos" className="resources">
       <div className="container">

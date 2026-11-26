@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 /**
  * IntelligenceRecommendation - Modelo universal para recomendaciones de inteligencia System
  * 

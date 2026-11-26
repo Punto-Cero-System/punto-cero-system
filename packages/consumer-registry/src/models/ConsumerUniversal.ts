@@ -16,7 +16,7 @@
  * 
  * Fields are minimal and System-owned only:
  * - consumerId: System-generated unique identifier
- * - consumerType: declared type (legal/medical/business/One) - System knows type but not logic
+ * - consumerType: declared type (legal/medical/business/One/system-ai) - System knows type but not logic
  * - consumerName: human-readable name
  * - status: current state (active/pending/inactive)
  * - version: consumer version declaration
@@ -24,12 +24,18 @@
  * - capabilities: declarative only - what consumer claims, System doesn't implement
  */
 
+import type { ConsumerStatus } from './ConsumerStatus';
+import type { CertificationStatus } from './CertificationStatus';
+
 export interface ConsumerUniversal {
   consumerId: string;
-  consumerType: 'legal' | 'medical' | 'business' | 'One';
+  consumerType: 'legal' | 'medical' | 'business' | 'One' | 'system-ai';
   consumerName: string;
   status: 'active' | 'pending' | 'inactive';
   version: string;
   registeredAt: string; // ISO date string
   capabilities: string[]; // Declarative only, no vertical logic
+  consumerStatus?: ConsumerStatus;
+  certification?: CertificationStatus;
+
 }

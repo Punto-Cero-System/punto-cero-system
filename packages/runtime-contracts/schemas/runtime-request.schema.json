@@ -1,0 +1,71 @@
+﻿{
+    "title":  "RuntimeRequest",
+    "type":  "object",
+    "required":  [
+                     "contract_version",
+                     "request_id",
+                     "consumer_id",
+                     "consumer_type",
+                     "identity_reference",
+                     "capability_reference",
+                     "action",
+                     "payload",
+                     "timestamp"
+                 ],
+    "properties":  {
+                       "request_id":  {
+                                          "type":  "string",
+                                          "minLength":  1
+                                      },
+                       "consumer_id":  {
+                                           "type":  "string",
+                                           "minLength":  1
+                                       },
+                       "consumer_type":  {
+                                             "type":  "string",
+                                             "enum":  [
+                                                          "legal",
+                                                          "medical",
+                                                          "business",
+                                                          "one"
+                                                      ]
+                                         },
+                       "identity_reference":  {
+                                                  "type":  "string",
+                                                  "minLength":  1
+                                              },
+                       "capability_reference":  {
+                                                    "type":  "string",
+                                                    "minLength":  1
+                                                },
+                       "action":  {
+                                      "type":  "string",
+                                      "minLength":  1
+                                  },
+                       "payload":  {
+                                       "type":  "object"
+                                   },
+                       "timestamp":  {
+                                         "type":  "string",
+                                         "minLength":  1
+                                     },
+                       "contract_version":  {
+                                                "type":  "string",
+                                                "const":  "1.0.0"
+                                            },
+                       "organization_reference":  {
+                                                      "type":  "string",
+                                                      "minLength":  1
+                                                  },
+                       "workspace_reference":  {
+                                                   "type":  "string",
+                                                   "minLength":  1
+                                               },
+                       "execution_grant":  {
+                                               "type":  [
+                                                            "object",
+                                                            "null"
+                                                        ]
+                                           }
+                   }
+}

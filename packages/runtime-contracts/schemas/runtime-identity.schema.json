@@ -1,0 +1,29 @@
+{
+  "title": "RuntimeIdentity",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "identity_reference"
+  ],
+  "properties": {
+    "identity_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "identity_state": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "unknown"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

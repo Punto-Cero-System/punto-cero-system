@@ -1,0 +1,24 @@
+"use strict";
+// @fileoverview Repository exports for PostgreSQL infrastructure.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AuditRepository = exports.GrantRepository = exports.ConsumerRepository = exports.EntitlementRepository = exports.LicenseRepository = exports.MembershipRepository = exports.WorkspaceRepository = exports.OrganizationRepository = exports.IdentityRepository = exports.BaseRepository = void 0;
+var base_1 = require("./base");
+Object.defineProperty(exports, "BaseRepository", { enumerable: true, get: function () { return base_1.BaseRepository; } });
+var IdentityRepository_1 = require("./IdentityRepository");
+Object.defineProperty(exports, "IdentityRepository", { enumerable: true, get: function () { return IdentityRepository_1.IdentityRepository; } });
+var OrganizationRepository_1 = require("./OrganizationRepository");
+Object.defineProperty(exports, "OrganizationRepository", { enumerable: true, get: function () { return OrganizationRepository_1.OrganizationRepository; } });
+var WorkspaceRepository_1 = require("./WorkspaceRepository");
+Object.defineProperty(exports, "WorkspaceRepository", { enumerable: true, get: function () { return WorkspaceRepository_1.WorkspaceRepository; } });
+var MembershipRepository_1 = require("./MembershipRepository");
+Object.defineProperty(exports, "MembershipRepository", { enumerable: true, get: function () { return MembershipRepository_1.MembershipRepository; } });
+var LicenseRepository_1 = require("./LicenseRepository");
+Object.defineProperty(exports, "LicenseRepository", { enumerable: true, get: function () { return LicenseRepository_1.LicenseRepository; } });
+var EntitlementRepository_1 = require("./EntitlementRepository");
+Object.defineProperty(exports, "EntitlementRepository", { enumerable: true, get: function () { return EntitlementRepository_1.EntitlementRepository; } });
+var ConsumerRepository_1 = require("./ConsumerRepository");
+Object.defineProperty(exports, "ConsumerRepository", { enumerable: true, get: function () { return ConsumerRepository_1.ConsumerRepository; } });
+var GrantRepository_1 = require("./GrantRepository");
+Object.defineProperty(exports, "GrantRepository", { enumerable: true, get: function () { return GrantRepository_1.GrantRepository; } });
+var AuditRepository_1 = require("./AuditRepository");
+Object.defineProperty(exports, "AuditRepository", { enumerable: true, get: function () { return AuditRepository_1.AuditRepository; } });

@@ -12,7 +12,7 @@
  * @status Implementation
  */
 
-import { SystemContext } from './context'
+import { SystemContext } from './ContextRuntime'
 import { 
   AuthorizationEvaluation, 
   AuthorizationDecision, 
@@ -20,8 +20,8 @@ import {
   CapabilityUniversal, 
   ValidationError 
 } from './Authorization'
-import { IdentityUniversal } from '../Identity/models'
-import { TenantUniversal } from '../models/Tenant'
+import { IdentityUniversal } from './Identity'
+import { TenantUniversal } from './Tenant'
 
 /** 
  * AuthorizationEvaluator - Evalúa solicitudes de autorización

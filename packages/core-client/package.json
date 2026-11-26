@@ -4,9 +4,9 @@
   "description":"Core Client - Official client communication between Punto Cero System and Core L1",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "workspaces": [],
+  
   "dependencies": {
-    "punto-cero-contracts": "workspace:^"
+    "punto-cero-contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.0.0"

@@ -6,9 +6,8 @@
  */
 
 /** Espacio de nombres para tipos y exportaciones principales. */
-export * from './types'
-export * from './client'
-export * from './errors'
+export { CoreClientConfig, CoreResponse, Request, Response } from './types'
+/** Exportaciones explícitas — tipos definidos en types/index.ts. */
 
 /** Versión del paquete core-client. */
 export const VERSION = '0.2.0-next'

@@ -1,0 +1,108 @@
+# SPRINT 1.2 — FASE 0-F - AUDITORÍA DEFINITIVA DE LA INICIALIZACIÓN DE OneCoreClient
+
+## FASE 1 — BUSCAR TODAS LAS INVOCACIONES A initialize()
+
+| Archivo | Línea | Objeto que llama | Tipo | Contexto |
+|---------|-------|-----------------|------|----------|
+| packages/one-adapter/tests/core-client/one-core-client.test.ts | 38 | await client.initialize(config) | Test | Verifica initialize cambia a 'connected' |
+| packages/one-adapter/tests/core-client/one-core-client.test.ts | 48 | await client.initialize(config) | Test | Verifica config actualizada después |
+| packages/one-adapter/tests/handlers/one-handler.test.ts | 37 | (client as any).setStatus('connected') | Test | Fuerza estado conectado |
+| packages/one-adapter/tests/handlers/one-handler.test.ts | 63 | (client as any).setStatus('connected') | Test | Fuerza estado conectado |
+| packages/one-adapter/tests/handlers/one-handler.test.ts | 89 | (client as any).setStatus('connected') | Test | Fuerza estado conectado |
+| packages/one-adapter/tests/handlers/one-handler.test.ts | 115 | (client as any).setStatus('connected') | Test | Fuerza estado conectado |
+| business-adapter, medical-adapter, system-ai-adapter | Igual pattern | Tests | Mismo patrón en todas verticales |
+
+**Ninguna invocación en código producción** (src/ sin .test.)
+
+## FASE 2 — BUSCAR QUIÉN CREA OneCoreClient
+
+| Archivo | Línea | Producción o test | Quién crea | Cuándo ocurre |
+|---------|-------|-------------------|------------|---------------|
+| packages/one-adapter/tests/handlers/one-handler.test.ts | 17 | Test | Test: `new OneCoreClient('one-handler-test')` | Antes de cada test |
+| packages/one-adapter/tests/core-client/one-core-client.test.ts | 12 | Test | Test: `new (await import(...)).OneCoreClient('one-client-test')` | Antes de cada test |
+
+**No existe `new OneCoreClient(` en código de producción** (archivos src/)
+
+## FASE 3 — AUDITAR EL ONE ADAPTER
+
+- ¿El Adapter crea el cliente? **No**
+- ¿El Adapter llama initialize()? **No**
+- ¿El Adapter solamente recibe el cliente? **Sí**
+- Patrón: dependency injection - el cliente es recibido por los handlers, no creado por el adapter
+
+## FASE 4 — AUDITAR COMPOSITION ROOT
+
+- ¿Existe composition root? **Parcial/teórico, no práctico**
+- ¿Dónde se inicializa OneCoreClient? **Ningún lugar encontrado en código inspeccionado**
+- Evidencia: SYSTEM-RUNTIME-EXECUTION-PIPELINE-ANALYSIS.md confirma "no hay una llamada desde un composition root"
+
+## FASE 5 — AUDITAR RUNTIME
+
+- ¿Runtime debería inicializar el cliente? **No hay evidencia**
+- No hay llamadas a initialize/startup/boot connect relacionadas con OneCoreClient
+
+## FASE 6 — RECONSTRUIR EL FLUJO REAL
+
+Application Start
+  ↓
+OneCoreClient creado vía inyección (o no creado explícito)
+  ↓
+Constructor: status = 'disconnected' (core-client.ts línea 42)
+  ↓
+initialize() ← NUNCA ejecutado en producción
+  ↓
+status permanece 'disconnected' forever
+  ↓
+OneActivationHandler.handleActivationRequest()
+  ↓
+this.client.getStatus() !== 'connected' → ERROR 'Core client no está conectado'
+  ↓
+Onboarding falla
+
+## FASE 7 — DETERMINAR LA CAUSA RAÍZ
+
+**Opción B: Se crea pero nunca se inicializa.**
+
+Justificación:
+1. OneCoreClient es creado mediante inyección de dependencia en handlers (solo en tests new OneCoreClient)
+2. Constructor fija status = 'disconnected' (core-client.ts línea 42)
+3. OneCoreClient.initialize() es el único camino a 'connected' (core-client.ts líneas 46-52)
+4. Ninguna invocación de initialize() en producción (solo en tests)
+5. No existe composition root que lo inicialice
+6. Audit D3.1 confirma: "nunca ocurre en foundation" (cliente nunca connected)
+7. Tests forzando (client as any).setStatus('connected') demuestran que flujo natural nunca llega ahí
+
+## ENTREGABLE FINAL
+
+## Clasificación final: B) Se crea pero nunca se inicializa.
+
+## Punto exacto donde se rompe
+
+En OneActivationHandler.handleActivationRequest() (one-handler.ts línea 52):
+`if (this.client.getStatus() !== 'connected')`
+Lanza Error: 'Core client no está conectado'
+
+**Causa raíz**: OneCoreClient.initialize() nunca se ejecuta, dejando status en 'disconnected' desde el constructor.
+
+## Archivos auditados (solo lectura, sin modificar)
+
+1. packages/one-adapter/src/core-client/index.ts - OneCoreClient implementation
+2. packages/one-adapter/src/handlers/one-handler.ts - OneActivationHandler y demás handlers
+3. packages/one-adapter/tests/core-client/one-core-client.test.ts - Tests del core client
+4. packages/one-adapter/tests/handlers/one-handler.test.ts - Tests de handlers
+5. D3.1_COMMERCIAL_ACTIVATION_EVIDENCE_AUDIT.md - Contexto comercial
+
+## Resumen ejecutivo
+
+El problema del onboarding en OneAdapter está causado por una causa raíz simple pero crítica:
+
+**OneCoreClient es creado (inyectado en handlers) pero su método initialize() nunca se ejecuta.**
+
+Esto hace que:
+- El constructor fije status = 'disconnected' (única inicialización)
+- Ningún código en producción llame a initialize()
+- El cliente permanezca eternamente en estado 'disconnected'
+- OneActivationHandler y otros lancen Error 'Core client no está conectado' al intentar operar
+- El onboarding/commercial activation falle en foundation
+
+La validación en OneActivationHandler es correcta por diseño (requiere status 'connected'), pero el problema es anterior: el cliente nunca se inicializa adecuadamente en el flujo foundation.

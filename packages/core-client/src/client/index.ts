@@ -1,3 +1,4 @@
+import { CoreClientConfig } from '../types'
 /**
  * Core Client - Cliente de comunicación hacia Core L1.
  * Encapsula la conexión y estado con el Core.

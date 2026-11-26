@@ -1,0 +1,29 @@
+{
+  "title": "RuntimeAudit",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "event_reference",
+    "state"
+  ],
+  "properties": {
+    "event_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

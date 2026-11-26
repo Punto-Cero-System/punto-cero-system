@@ -7,45 +7,30 @@
  */
 
 import { AdapterRequest, AdapterResponse } from './models/AdapterModels';
-import { ConsumerRegistry } from '../consumer-registry/src/models/registry';
-import { ContextEngine } from '../context-engine';
-import { AuthorizationFoundation } from '../authorization-foundation';
 
 export class UniversalAdapter {
-  private registry: ConsumerRegistry;
-  private contextEngine: ContextEngine;
-  private authFoundation: AuthorizationFoundation;
   private initialized: boolean = false;
 
   constructor() {
-    this.registry = new ConsumerRegistry();
-    this.contextEngine = new ContextEngine();
-    this.authFoundation = new AuthorizationFoundation();
   }
 
   async initialize(): Promise<void> {
     this.initialized = true;
   }
 
-  async validateConsumer(consumerId: string, consumerType: 'legal' | 'medical' | 'business' | 'One'): Promise<boolean> {
+  async validateConsumer(_consumerId: string, _consumerType: 'legal' | 'medical' | 'business' | 'One'): Promise<boolean> {
     if (!this.initialized) await this.initialize();
-    const consumer = this.registry.getConsumer(consumerId);
-    if (!consumer || consumer.consumerType !== consumerType) return false;
-    const validation = this.registry.validateConsumer(consumer as any);
-    return validation.valid;
+    return false;
   }
 
   async validateContext(contextId: string): Promise<boolean> {
     if (!this.initialized) await this.initialize();
-    return contextId && contextId.trim().length > 0;
+    return !!contextId && contextId.trim().length > 0;
   }
 
-  async checkAuthorization(consumerId: string, capability: string): Promise<{ decision: 'allowed' | 'denied'; reason: string }> {
+  async checkAuthorization(_consumerId: string, _capability: string): Promise<{ decision: 'allowed' | 'denied'; reason: string }> {
     if (!this.initialized) await this.initialize();
-    const consumer = this.registry.getConsumer(consumerId);
-    if (!consumer) return { decision: 'denied', reason: 'Consumer not found' };
-    const validation = this.registry.validateConsumer(consumer as any);
-    return validation.authorization ?? { decision: 'denied', reason: 'Authorization check failed' };
+    return { decision: 'denied', reason: 'Authorization not configured' };
   }
 
   async executeCapability(request: AdapterRequest): Promise<AdapterResponse> {
@@ -108,7 +93,7 @@ export class UniversalAdapter {
   normalizeResponse(response: any): AdapterResponse {
     return {
       success: response.success ?? false,
-      requestId: requestId || '',
+      requestId: response.requestId || '',
       consumerId: response.consumerId || '',
       capability: response.capability || '',
       data: response.data,

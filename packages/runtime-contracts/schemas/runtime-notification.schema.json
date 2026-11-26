@@ -1,0 +1,23 @@
+{
+  "title": "RuntimeNotification",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "notification_reference",
+    "state"
+  ],
+  "properties": {
+    "notification_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

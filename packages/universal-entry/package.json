@@ -1,0 +1,43 @@
+{
+  "name": "punto-cero-universal-entry",
+  "version": "1.0.0",
+  "description": "Punto Cero System - Universal Entry & Workspace Routing Layer - Entry point for ecosystem consumers, gateway routing, and workspace resolution. No vertical logic.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "source": "src",
+  "scripts": {
+    "build": "tsc",
+    "test": "echo No tests yet",
+    "compile": "tsc --noEmit"
+  },
+  "keywords": [
+    "punto-cero",
+    "universal-entry",
+    "gateway",
+    "workspace-resolver",
+    "landing-router",
+    "consumer-resolution"
+  ],
+  "author": "Punto Cero System",
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-consumer-registry": "workspace:*",
+    "punto-cero-context-engine": "workspace:*",
+    "punto-cero-universal-adapter": "workspace:*",
+    "punto-cero-core-client": "workspace:*",
+    "punto-cero-runtime-contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {},
+  "optionalDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "packages/universal-entry"
+  },
+  "bugs": {
+    "url": "https://github.com/Punto-Cero-System/punto-cero-system/issues"
+  },
+  "homepage": "https://github.com/Punto-Cero-System/punto-cero-system#readme"
+}

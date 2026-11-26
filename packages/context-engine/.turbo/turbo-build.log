@@ -1,0 +1,8 @@
+$ tsc --project tsconfig.json
+src/audit/AuditRepository.ts(14,35): error TS2307: Cannot find module 'pg' or its corresponding type declarations.
+src/providers/postgres/PostgresIdentityProvider.ts(4,47): error TS2307: Cannot find module 'pg' or its corresponding type declarations.
+src/providers/postgres/PostgresMembershipProvider.ts(4,47): error TS2307: Cannot find module 'pg' or its corresponding type declarations.
+src/providers/postgres/PostgresOrganizationProvider.ts(4,47): error TS2307: Cannot find module 'pg' or its corresponding type declarations.
+src/providers/postgres/PostgresWorkspaceProvider.ts(4,47): error TS2307: Cannot find module 'pg' or its corresponding type declarations.
+src/repositories/ContextRepository.ts(8,35): error TS2307: Cannot find module 'pg' or its corresponding type declarations.
+src/repositories/SessionRepository.ts(8,35): error TS2307: Cannot find module 'pg' or its corresponding type declarations.

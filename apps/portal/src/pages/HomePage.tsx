@@ -1,1 +1,72 @@
-/**\n * HomePage - Página principal del portal público.\n * Presentación Punto Cero System, propósito del ecosistema,\n * explicación de Core L1 y tarjetas de ecosistema.\n *\n * Responsibility: Public-facing homepage, S4 activable.\n * No contiene lógica vertical ni auth propia.\n * @version 0.1.0\n */\nimport { React } from 'react';\nimport { Header } from '../components/Header';\nimport { Navigation } from '../components/Navigation';\nimport { Footer } from '../components/Footer';\nimport { EcosystemCard } from '../components/EcosystemCard';\n\n// Definición de tarjetas de ecosistema (placeholders, sin lógica vertical)\nconst EcosystemCardsData = [\n  { key: 'one', title: 'One', description: 'Referencia conceptual One - reservado', status: 'placeholder' },\n  { key: 'legal', title: 'Legal', description: 'Sector Legal - información reservada S4', status: 'placeholder' },\n  { key: 'medical', title: 'Medical', description: 'Sector Medical - información reservada S4', status: 'placeholder' },\n  { key: 'business', title: 'Business', description: 'Sector Business - información reservada S4', status: 'placeholder' },\n  { key: 'ai', title: 'AI', description: 'Roadmap reference - consideración futura', status: 'placeholder' },\n];\n\n\nexport function HomePage(): React.ReactElement {\n  return (\n    <main className=\"home-page\" aria-label=\"Página principal del portal\">\n      <Header />\n      <Navigation />\n      <section className=\"home-hero\" aria-section=\"hero\">\n        <div className=\"home-hero-content\">\n          <h2 className=\"home-title\">Punto Cero System</h2>\n          <p className=\"home-subtitle\">Ecosistema institucional coordinado</p>\n          <p className=\"home-description\">\n            Un punto de encuentro para el descubrimiento del ecosistema,\n            la información institucional y los recursos disponibles.\n          </p>\n        </div>\n        <div className=\"home-ecosystem-overview\" aria-section=\"ecosystem-overview\">\n          <h3 className=\"home-ecosystem-title\">Propósito del Ecosistema</h3>\n          <p className=\"home-ecosystem-desc\">\n            El ecosistema Punto Cero System integra múltiples sectores y\n            tecnologías bajo una arquitectura unificada, diseñada para\n            soporte institucional y descubrimiento de capacidades.\n          </p>\n        </div>\n      </section>\n      <section className=\"core-l1-explanation\" aria-section=\"core-l1\">\n        <h3 className=\"core-l1-title\">Core L1 v0.1.0 - Información Pública</h3>\n        <p className=\"core-l1-desc\">\n          El Core L1 es la capa foundation independiente del sistema Punto Cero,\n          compuesta por 11 contratos frozen en versión 0.1.0. Este núcleo\n          proporciona la base estable para todos los componentes del ecosistema,\n          con arquitectura read-only y sin modificaciones propias.\n        </p>\n      </section>\n      <section className=\"ecosystem-cards\" aria-section=\"ecosystem-cards\">\n        <h3 className=\"ecosystem-cards-title\">Referencias del Ecosistema</h3>\n        <div className=\"ecosystem-cards-grid\">\n          {EcosystemCardsData.map((card) => (\n            <EcosystemCard key={card.key} card={card} />\n          ))}\n        </div>\n      </section>\n      <Footer />\n    </main>\n  );\n}\n
+/**
+ * HomePage - Página principal del portal público.
+ * Presentación Punto Cero System, propósito del ecosistema,
+ * explicación de Core L1 y tarjetas de ecosistema.
+ *
+ * Responsibility: Public-facing homepage, S4 activable.
+ * No contiene lógica vertical ni auth propia.
+ * @version 0.1.0
+ */
+import type { ReactElement } from 'react';
+import { EcosystemCard } from '../components/EcosystemCard';
+
+const EcosystemCardsData = [
+  { key: 'system', title: 'System', description: 'La base coordinada del ecosistema Punto Cero.', status: 'Fundación' },
+  { key: 'one', title: 'One', description: 'Una entrada a las experiencias Punto Cero.', status: 'En preparación' },
+  { key: 'business', title: 'Business', description: 'Workspaces para organizaciones y equipos.', status: 'Piloto en preparación' },
+  { key: 'legal', title: 'Legal', description: 'Un sector del ecosistema.', status: 'En preparación' },
+  { key: 'medical', title: 'Medical', description: 'Un sector del ecosistema.', status: 'En preparación' },
+  { key: 'ai', title: 'AI', description: 'Capacidades inteligentes con supervisión.', status: 'En preparación' },
+];
+
+export function HomePage(): ReactElement {
+  return (
+    <main>
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">Una plataforma. Múltiples posibilidades.</p>
+          <h1>Punto Cero System</h1>
+          <p className="hero-lede">
+            Un ecosistema coordinado donde los workspaces ponen capacidades al servicio
+            de personas y organizaciones.
+          </p>
+          <div className="hero-actions">
+            <a className="button button-primary" href="/contact">Solicitar acceso piloto</a>
+            <a className="button button-secondary" href="/ecosystem">Explorar el ecosistema</a>
+          </div>
+          <p className="hero-note">Acceso piloto en preparación · Sin registro público todavía</p>
+        </div>
+        <div className="hero-visual" aria-hidden="true">
+          <div className="orbit orbit-outer" />
+          <div className="orbit orbit-inner" />
+          <div className="orbit-core"><span>P0</span></div>
+          <span className="orbit-label label-system">SYSTEM</span>
+          <span className="orbit-label label-workspaces">WORKSPACES</span>
+          <span className="orbit-label label-capabilities">CAPABILITIES</span>
+        </div>
+      </section>
+      <section className="section ecosystem-section">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">El ecosistema</p>
+            <h2>Una base. Diferentes espacios para operar.</h2>
+          </div>
+          <a className="text-link" href="/ecosystem">Conocer el ecosistema <span aria-hidden="true">→</span></a>
+        </div>
+        <div className="ecosystem-cards-grid">
+          {EcosystemCardsData.map((card) => (
+            <EcosystemCard key={card.key} card={card} />
+          ))}
+        </div>
+      </section>
+      <section className="pilot-banner">
+        <div>
+          <p className="eyebrow">Primera etapa</p>
+          <h2>Buscamos organizaciones para el piloto B2B.</h2>
+          <p>Estamos definiendo con equipos piloto un primer flujo de trabajo útil y verificable.</p>
+        </div>
+        <a className="button button-light" href="/contact">Solicitar acceso piloto</a>
+      </section>
+    </main>
+  );
+}

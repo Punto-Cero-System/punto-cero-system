@@ -1,0 +1,36 @@
+{
+  "title": "RuntimeAuthorization",
+  "type": "object",
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN",
+        "ALLOW",
+        "DENY"
+      ]
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "enforced": {
+      "type": "boolean"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "contract_version"
+  ]
+}

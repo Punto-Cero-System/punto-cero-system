@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 /**
  * IntelligenceObservation - Modelo universal para observaciones de inteligencia System
  * 

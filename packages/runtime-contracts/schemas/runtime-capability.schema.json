@@ -1,0 +1,31 @@
+{
+  "title": "RuntimeCapability",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "capability_reference"
+  ],
+  "properties": {
+    "capability_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "resolved",
+        "unknown",
+        "unavailable",
+        "indeterminate",
+        "invalid"
+      ]
+    },
+    "allowed": {
+      "type": "boolean"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

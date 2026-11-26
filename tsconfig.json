@@ -2,26 +2,44 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "Node16",
+    "moduleResolution": "Node16",
+    "strict": true,
+    "esModuleInterop": true,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "prettyErrors": true,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "noIndexLib": false,
+    "baseUrl": ".",
+    "paths": {
+      "core-client/*": ["packages/core-client/src/*"],
+      "packages/*": ["packages/*/src/*"]
+    },
+    "includes": ["*.ts", "test/**/*"],
+    "exclude": ["node_modules", "dist"]
+  }
+}
+    "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
     "esModuleInterop": true,
     "declaration": true,
     "outDir": "dist",
     "rootDir": ".",
-    "baseUrl": ".",
     "paths": {
-      "contracts/*": ["packages/contracts/*"],
-      "context/*": ["packages/context/*"],
-      "universal-adapter/*": ["packages/universal-adapter/*"],
-      "consumer-registry/*": ["packages/consumer-registry/*"],
-      "apps/portal/*": ["apps/portal/*"],
-      "apps/gateway/*": ["apps/gateway/*"]
+      "contracts/*": ["./packages/contracts/*"],
+      "context/*": ["./packages/context/*"],
+      "universal-adapter/*": ["./packages/universal-adapter/*"],
+      "consumer-registry/*": ["./packages/consumer-registry/*"],
+      "apps/portal/*": ["./apps/portal/*"],
+      "apps/gateway/*": ["./apps/gateway/*"]
     }
   },
-  "include": [
-    ".",
-    "packages/*",
-    "apps/*"
-  ],
+  "files": ["packages/contracts/src/index.ts"],
   "exclude": ["node_modules", ".next"]
 }

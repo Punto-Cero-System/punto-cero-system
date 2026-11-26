@@ -1,1 +1,25 @@
-/**\n * Header - Barra de encabezado del portal público.\n * Contiene el logo institucional y título del sistema.\n *\n * Responsibility: Header visual identification, no authentication.\n * @version 0.1.0\n */\nimport { React } from 'react';\n\nexport function Header(): React.ReactElement {\n  return (\n    <header className=\"header-portal\" aria-label=\"Header del portal Punto Cero System\">\n      <div className=\"header-container\">\n        <h1 className=\"header-logo\">Punto Cero System</h1>\n        <p className=\"header-slogan\">Ecosistema Institucional</p>\n      </div>\n    </header>\n  );\n}\n
+/**
+ * Header - Barra de encabezado del portal público.
+ * Contiene el logo institucional y título del sistema.
+ *
+ * Responsibility: Header visual identification, no authentication.
+ * @version 0.1.0
+ */
+import type { ReactElement } from 'react';
+
+export function Header(): ReactElement {
+  return (
+    <header className="site-header">
+      <div className="header-inner">
+        <a className="brand" href="/" aria-label="Punto Cero System, inicio">
+          <span className="brand-mark" aria-hidden="true">P0</span>
+          <span>
+            <strong>Punto Cero</strong>
+            <small>System</small>
+          </span>
+        </a>
+        <a className="header-cta" href="/contact">Solicitar acceso piloto</a>
+      </div>
+    </header>
+  );
+}

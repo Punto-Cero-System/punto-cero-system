@@ -1,0 +1,6 @@
+$ tsc
+models/Release.ts(24,15): error TS1109: Expression expected.
+models/Release.ts(25,17): error TS1109: Expression expected.
+models/Release.ts(26,18): error TS1109: Expression expected.
+models/Release.ts(48,1): error TS1128: Declaration or statement expected.
+[ELIFECYCLE] Command failed with exit code 2.

@@ -12,11 +12,7 @@
     "sourceMap": true,
     "outDir": "dist",
     "rootDir": "src",
-    "baseUrl": ".",
-    "paths": {
-      "punto-cero-contracts": ["../contracts/src/index.ts"],
-      "punto-cero-core-client": ["../core-client/src/index.ts"]
-    }
+    "baseUrl": "."
   },
   "include": ["src/**/*", "public/**/*"],
   "exclude": ["node_modules", "dist"]

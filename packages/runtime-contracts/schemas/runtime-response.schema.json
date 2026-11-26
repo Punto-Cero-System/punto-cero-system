@@ -1,0 +1,51 @@
+{
+  "title": "RuntimeResponse",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "execution_id",
+    "success",
+    "execution_state"
+  ],
+  "properties": {
+    "execution_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "execution_state": {
+      "type": "string",
+      "minLength": 1
+    },
+    "identity": {
+      "": "#/definitions/RuntimeIdentity"
+    },
+    "context": {
+      "": "#/definitions/RuntimeContext"
+    },
+    "authorization": {
+      "": "#/definitions/RuntimeAuthorization"
+    },
+    "capability": {
+      "": "#/definitions/RuntimeCapability"
+    },
+    "audit": {
+      "": "#/definitions/RuntimeAudit"
+    },
+    "notification": {
+      "": "#/definitions/RuntimeNotification"
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    }
+  }
+}

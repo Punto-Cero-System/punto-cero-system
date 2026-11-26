@@ -1,0 +1,14 @@
+{
+  "consumerId": "business",
+  "consumerType": "business",
+  "version": "1.0.0",
+  "status": "registered",
+  "capabilities": [
+    "business.workspace"
+  ],
+  "metadata": {
+    "vertical": "business",
+    "integration": "consumer-adapter-v1.0",
+    "reference-adapter": "legal"
+  }
+}

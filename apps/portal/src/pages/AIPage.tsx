@@ -1,1 +1,44 @@
-/**\n * AIPage - Referencia roadmap AI, consideración futura.\n * Información pública sobre consideraciones de IA en el ecosistema.\n *\n * Responsibility: AI roadmap reference, S4 activable.\n * No contiene lógica vertical ni consideraciones técnicas profundas.\n * @version 0.1.0\n */\nimport { React } from 'react';\nimport { Header } from '../components/Header';\nimport { Navigation } from '../components/Navigation';\nimport { Footer } from '../components/Footer';\n\n\nexport function AIPage(): React.ReactElement {\n  return (\n    <main className=\"page-ai\" aria-label=\"Página AI roadmap\">\n      <Header />\n      <Navigation />\n      <section className=\"page-content\" aria-section=\"ai-content\">\n        <h2 className=\"page-title\">AI - Roadmap Reference</h2>\n        <p className=\"page-intro\">\n          Consideración futura de inteligencia artificial dentro del ecosistema\n          Punto Cero System. Espacio de referencia para roadmap y evaluación.\n        </p>\n        <ul className=\"ai-features\">\n          <li>\n            <strong>Estado:</strong> Consideración futura\n          </li>\n          <li>\n            <strong>Enfoque:</strong> Roadmap de evaluación\n          </li>\n          <li>\n            <strong>Prioridad:</strong> Post-S4 validación\n          </li>\n        </ul>\n        <p className=\"ai-disclaimer\">\n          Referencia de roadmap solo. Sin implementación técnica propia.\n        </p>\n      </section>\n      <Footer />\n    </main>\n  );\n}\n
+/**
+ * AIPage - Referencia roadmap AI, consideración futura.
+ * Información pública sobre consideraciones de IA en el ecosistema.
+ *
+ * Responsibility: AI roadmap reference, S4 activable.
+ * No contiene lógica vertical ni consideraciones técnicas profundas.
+ * @version 0.1.0
+ */
+import type { ReactElement } from 'react';
+import { Header } from '../components/Header';
+import { Navigation } from '../components/Navigation';
+import { Footer } from '../components/Footer';
+
+
+export function AIPage(): ReactElement {
+  return (
+    <main className="page-ai" aria-label="Página AI roadmap">
+      <Header />
+      <Navigation />
+      <section className="page-content" aria-section="ai-content">
+        <h2 className="page-title">AI - Roadmap Reference</h2>
+        <p className="page-intro">
+          Consideración futura de inteligencia artificial dentro del ecosistema
+          Punto Cero System. Espacio de referencia para roadmap y evaluación.
+        </p>
+        <ul className="ai-features">
+          <li>
+            <strong>Estado:</strong> Consideración futura
+          </li>
+          <li>
+            <strong>Enfoque:</strong> Roadmap de evaluación
+          </li>
+          <li>
+            <strong>Prioridad:</strong> Post-S4 validación
+          </li>
+        </ul>
+        <p className="ai-disclaimer">
+          Referencia de roadmap solo. Sin implementación técnica propia.
+        </p>
+      </section>
+      <Footer />
+    </main>
+  );
+}

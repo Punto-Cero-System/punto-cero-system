@@ -6,13 +6,13 @@
  * @version 0.1.0
  */
 
-import { React } from 'react';
+import type { ReactElement } from 'react';
 
 /**
  * Header - Componente de encabezado del portal.
  * Muestra el nombre del sistema y navegación principal.
  */
-export function Header(): React.ReactElement {
+export function Header(): ReactElement {
   return (
     <header className="main-header">
       <div className="container">
@@ -46,7 +46,7 @@ export function Header(): React.ReactElement {
  * Navigation - Componente de navegación secundario.
  * Navegación suplementaria dentro de secciones.
  */
-export function Navigation(): React.ReactElement {
+export function Navigation(): ReactElement {
   return (
     <nav className="secondary-nav">
       <ul>
@@ -80,7 +80,7 @@ export function EcosystemCard({
 }: {
   title: string;
   description: string;
-}): React.ReactElement {
+}): ReactElement {
   return (
     <article className="ecosystem-card">
       <h3>{title}</h3>
@@ -93,7 +93,7 @@ export function EcosystemCard({
  * Footer - Componente de pie de página del portal.
  * Información institucional y enlaces.
  */
-export function Footer(): React.ReactElement {
+export function Footer(): ReactElement {
   return (
     <footer className="main-footer">
       <div className="container">

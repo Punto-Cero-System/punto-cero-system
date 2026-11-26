@@ -1,0 +1,6 @@
+{
+  "name": "runtime-api",
+  "version": "1.0.0",
+  "description": "Runtime API Layer for Punto Cero System",
+  "main": "src/index.ts"
+}

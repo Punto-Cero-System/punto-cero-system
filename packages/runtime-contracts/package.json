@@ -1,0 +1,15 @@
+{
+  "name": "punto-cero-runtime-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Language-neutral runtime contracts shared by System Runtime and Universal Adapter",
+  "main": "./typescript/index.js",
+  "types": "./typescript/index.ts",
+  "exports": {
+    ".": {
+      "types": "./typescript/index.ts",
+      "require": "./typescript/index.js",
+      "default": "./typescript/index.js"
+    }
+  }
+}

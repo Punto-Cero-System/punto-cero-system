@@ -1,10 +1,10 @@
 /** ContactPage - Página de contacto institucional, solo lectura. */
-import { React } from 'react';
+import type { ReactElement } from 'react';
 import { Header } from '../components/Header';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
 
-export function ContactPage(): React.ReactElement {
+export function ContactPage(): ReactElement {
   return (
     <main className="page-contact" aria-label="Página contacto institucional">
       <Header />

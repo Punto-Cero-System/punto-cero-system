@@ -1,0 +1,14 @@
+{
+  "consumerId": "one",
+  "consumerType": "one",
+  "version": "1.0.0",
+  "status": "registered",
+  "capabilities": [
+    "one.workspace"
+  ],
+  "metadata": {
+    "vertical": "one",
+    "integration": "consumer-adapter-v1.0",
+    "reference-adapter": "legal"
+  }
+}

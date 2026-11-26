@@ -1,3 +1,4 @@
+import { Request, Response } from '../types'
 /**
  * Communication Interface - Abstracción interna para comunicación con Core L1.
  * Define la firma para enviar requests y recibir responses.

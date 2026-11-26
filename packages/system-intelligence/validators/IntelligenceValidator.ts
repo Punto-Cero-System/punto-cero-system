@@ -1,3 +1,6 @@
+import { IntelligenceContext } from '../models/IntelligenceContext'
+import { IntelligenceObservation } from '../models/IntelligenceObservation'
+import { IntelligenceRecommendation } from '../models/IntelligenceRecommendation'
 /**
  * IntelligenceValidator - Validador de componentes de inteligencia System
  * Validaciones obligatorias: sourceComponent válido, contexto válido, 

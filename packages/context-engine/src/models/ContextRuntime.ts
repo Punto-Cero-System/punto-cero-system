@@ -13,7 +13,7 @@
  * @status Implementation
  */
 
-import { TenantUniversal, createTenantUniversal } from './models'
+import { TenantUniversal } from './Tenant'
 import { IdentityUniversal, createIdentityUniversal } from './Identity'
 
 /** 
@@ -88,7 +88,7 @@ export function createContextRuntime(
     contextId,
     identityId: identity.identityId,
     tenantId: tenant.tenantId,
-    consumerId: tenant.metadata?.consumerId,
+    consumerId: undefined,
     createdAt: now,
     status: 'active'
   }

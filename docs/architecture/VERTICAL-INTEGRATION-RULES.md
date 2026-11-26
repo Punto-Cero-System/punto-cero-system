@@ -5,6 +5,8 @@
 ## 1. Integración con System
 
 - Cada consumidor integra capacidades transversales mediante interfaces y contratos aprobados por System.
+- El acceso de usuarios y workloads usa el Universal Access Layer gobernado por System Core L1; ningún consumidor crea un login o una autoridad de identidad universal propia.
+- La integración de capacidades se realiza a través del Universal Adapter Layer y los contratos aprobados. El adaptador traduce y media solicitudes/contexto autorizados; no autentica, no concede permisos ni sustituye decisiones de Core.
 - Los contratos deben declarar propósito, owner, versión, autenticación/autorización requerida, datos intercambiados, errores y política de compatibilidad.
 - Los consumidores no deben conectarse directamente a bases de datos privadas de System ni replicar su autoridad. Los mecanismos concretos de transporte quedan pendientes de contratos técnicos aprobados.
 - El registro de un consumidor identifica la integración; no implica autorización automática ni certificación productiva.
@@ -23,6 +25,8 @@
 - Las decisiones de integración se registran en docs/decisions/; los contratos canónicos se ubican en docs/contracts/ o en el paquete contractual que System publique.
 - Los cambios incompatibles requieren versión mayor y plan de migración. Las retiradas requieren aviso, periodo de compatibilidad y fecha de fin de soporte documentados.
 - Los detalles de autenticación, tokens, SDK, transporte, SLA y observabilidad permanecen pendientes hasta aprobar sus contratos específicos.
+
+La distinción normativa entre Universal Access Layer y Universal Adapter Layer se define en [Universal Access Layer and Universal Adapter Layer](./UNIVERSAL-ACCESS-AND-ADAPTER-LAYERS.md).
 
 ## 4. Verificación
 

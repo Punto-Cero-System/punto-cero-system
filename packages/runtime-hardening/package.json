@@ -1,0 +1,6 @@
+{
+  "name": "runtime-hardening",
+  "version": "1.0.0",
+  "description": "Runtime Production Hardening Layer for Punto Cero System",
+  "main": "src/index.ts"
+}

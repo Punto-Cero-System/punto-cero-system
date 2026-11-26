@@ -3,15 +3,21 @@
   "private": true,
   "workspaces": [
     "packages/*",
+    "packages/infrastructure/postgres",
     "apps/*"
   ],
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck"
   },
   "engines": {
     "node": ">=18.0.0",
     "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@11.3.0",
+  "devDependencies": {
+    "turbo": "^1.13.4"
   }
 }

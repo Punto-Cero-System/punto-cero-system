@@ -18,13 +18,21 @@
  * @throws Error if validation fails
  */
 
+import type { ConsumerStatus } from './ConsumerStatus';
+import type { CertificationStatus } from './CertificationStatus';
+
 export interface CreateConsumerUniversalParams {
   consumerType: 'legal' | 'medical' | 'business' | 'One';
   consumerName: string;
+  consumerStatus?: ConsumerStatus;
+  certification?: CertificationStatus;
+
   status?: 'active' | 'pending' | 'inactive';
   version?: string;
   capabilities?: string[];
 }
+
+import { ConsumerUniversal } from './ConsumerUniversal';
 
 export function createConsumerUniversal(params: CreateConsumerUniversalParams): ConsumerUniversal {
   // Validate consumerType is a System-approved type
@@ -51,6 +59,13 @@ export function createConsumerUniversal(params: CreateConsumerUniversalParams): 
 
   // Validate version
   const version = params.version || '0.1.0';
+  // Validate consumerStatus
+  const validConsumerStatuses: ConsumerStatus[] = ['DEVELOPMENT', 'TESTING', 'CERTIFIED', 'PRODUCTION', 'BLOCKED'];
+  const consumerStatus = params.consumerStatus && validConsumerStatuses.includes(params.consumerStatus)
+    ? params.consumerStatus
+    : 'DEVELOPMENT';
+
+
 
   // Capabilities are optional - if provided, must be non-empty strings
   const capabilities: string[] = params.capabilities || [];
@@ -66,5 +81,7 @@ export function createConsumerUniversal(params: CreateConsumerUniversalParams): 
     version,
     registeredAt: now,
     capabilities,
+    consumerStatus,
+    certification: params.certification,
   };
 }

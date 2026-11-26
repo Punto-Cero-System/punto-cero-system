@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "paths": {
+      "contracts/*": ["./packages/contracts/*"],
+      "context/*": ["./packages/context/*"],
+      "universal-adapter/*": ["./packages/universal-adapter/*"],
+      "consumer-registry/*": ["./packages/consumer-registry/*"],
+      "apps/portal/*": ["./apps/portal/*"],
+      "apps/gateway/*": ["./apps/gateway/*"]
+    }
+  },
+  "files": ["packages/contracts/src/index.ts"],
+  "exclude": ["node_modules", ".next"]
+}
