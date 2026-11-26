@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "strict": true,
+    "esModuleInterop": true,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "paths": {
+      "punto-cero-runtime-infrastructure": ["../runtime-infrastructure/src/*"],
+      "punto-cero-runtime-application": ["../runtime-application/src/*"],
+      "punto-cero-runtime-api": ["../runtime-api/src/*"],
+      "punto-cero-consumer-adapters": ["../consumer-adapters/src/*"],
+      "punto-cero-runtime-hardening": ["../runtime-hardening/src/*"],
+      "punto-cero-runtime-persistence": ["../runtime-persistence/src/*"]
+    }
+  },
+  "includes": ["src/**/*", "test/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

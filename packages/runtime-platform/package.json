@@ -1,0 +1,30 @@
+{
+  "name": "punto-cero-runtime-platform",
+  "version": "1.0.0",
+  "description": "Runtime Platform Composition - Composes all runtime packages into a single platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "runtime",
+    "platform",
+    "composition"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-runtime-infrastructure": "file:../runtime-infrastructure",
+    "punto-cero-runtime-application": "file:../runtime-application",
+    "punto-cero-runtime-api": "file:../runtime-api",
+    "punto-cero-consumer-adapters": "file:../consumer-adapters",
+    "punto-cero-runtime-hardening": "file:../runtime-hardening",
+    "punto-cero-runtime-persistence": "file:../runtime-persistence"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "vitest": "^1.0.0"
+  }
+}
