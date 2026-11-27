@@ -5,7 +5,7 @@
   "private": true,
   "main": "src/index.ts",
   "scripts": {
-    "build": "tsc",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.js --tsconfig=tsconfig.json --alias:punto-cero-runtime-platform=../../packages/runtime-platform/src/index.ts",
     "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
     "dev": "tsc --watch && node dist/index.js"
@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "typescript": "^5.4.0",
-    "@types/node": "^20.0.0"
+    "@types/node": "^20.0.0",
+    "esbuild": "0.21.5"
   }
 }

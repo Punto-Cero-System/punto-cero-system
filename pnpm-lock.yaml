@@ -49,6 +49,9 @@ importers:
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.43
+      esbuild:
+        specifier: 0.21.5
+        version: 0.21.5
       typescript:
         specifier: ^5.4.0
         version: 5.6.3
@@ -73,7 +76,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -170,7 +173,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -195,7 +198,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -220,7 +223,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -297,7 +300,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -319,7 +322,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ~29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ~5.6.0
         version: 5.6.3
@@ -357,7 +360,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ~29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ~5.6.0
         version: 5.6.3
@@ -375,7 +378,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -393,7 +396,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ^29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ^5.0.0
         version: 5.6.3
@@ -412,7 +415,7 @@ importers:
         version: 29.0.3(@types/node@22.20.5)
       ts-jest:
         specifier: ~29.0.0
-        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3)
+        version: 29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3)
       typescript:
         specifier: ~5.6.0
         version: 5.6.3
@@ -4584,7 +4587,7 @@ snapshots:
     dependencies:
       is-number: 7.0.0
 
-  ts-jest@29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3(@types/node@22.20.5))(typescript@5.6.3):
+  ts-jest@29.0.5(@babel/core@7.29.13)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13))(jest@29.0.3)(typescript@5.6.3):
     dependencies:
       bs-logger: 0.2.6
       fast-json-stable-stringify: 2.1.0
