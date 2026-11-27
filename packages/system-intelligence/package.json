@@ -11,18 +11,8 @@
   "keywords": ["system", "intelligence", "observation", "recommendation", "S34"],
   "author": "Punto Cero System",
   "license": "MIT",
-  "dependencies": {
-    "@pzero/core": "1.0.0"
-  },
-  "peerDependencies": {
-    "@pzero/s21-governance": "1.0.0",
-    "@pzero/s22-policy": "1.0.0",
-    "@pzero/s23-execution": "1.0.0",
-    "@pzero/s29-operations": "1.0.0",
-    "@pzero/s30-production": "1.0.0",
-    "@pzero/s31-commercial": "1.0.0",
-    "@pzero/s32-control-plane": "1.0.0"
-  },
+  "dependencies": {},
+  "peerDependencies": {},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/punto-zero/system-intelligence.git"

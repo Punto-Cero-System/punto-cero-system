@@ -14,10 +14,10 @@
   "author": "Punto Cero System",
   "license": "MIT",
   "peerDependencies": {
-    "system-operations": "1.0.0"
+    "system-operations": "workspace:*"
   },
   "dependencies": {
-    "system-operations": "1.0.0"
+    "system-operations": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.6.0",
