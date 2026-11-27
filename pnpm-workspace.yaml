@@ -5,5 +5,5 @@ packages:
 
 virtualStoreDir: .pnpm_store
 
-onlyBuiltDependencies:
-  - esbuild
+allowBuilds:
+  esbuild: true
