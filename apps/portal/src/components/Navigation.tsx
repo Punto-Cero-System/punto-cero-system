@@ -1,1 +1,33 @@
-/**\n * Navigation - Navegación principal del portal público.\n * Enlaces a todas las páginas públicas definidas en el diseño FASE B.1.\n *\n * Responsibility: Primary navigation, links to 8 public pages.\n * No contiene lógica de autorización, solo enlaces readonly.\n * @version 0.1.0\n */\nimport { React } from 'react';\n\n// Define las rutas públicas del portal\nconst NavigationLinks = [\n  { key: 'home', label: 'Inicio', path: '/' },\n  { key: 'ecosystem', label: 'Ecosistema', path: '/ecosystem' },\n  { key: 'core', label: 'Core', path: '/core' },\n  { key: 'one', label: 'One', path: '/one' },\n  { key: 'legal', label: 'Legal', path: '/legal' },\n  { key: 'medical', label: 'Medical', path: '/medical' },\n  { key: 'business', label: 'Business', path: '/business' },\n  { key: 'ai', label: 'AI', path: '/ai' },\n  { key: 'contact', label: 'Contacto', path: '/contact' },\n];\n\nexport function Navigation(): React.ReactElement {\n  return (\n    <nav className=\"navigation-portal\" aria-label=\"Navegación principal del portal\">\n      <ul className=\"navigation-links\">\n        {NavigationLinks.map((link) => (\n          <li key={link.key} className=\"navigation-item\">\n            <a\n              href={link.path}\n              className=\"navigation-link\"\n              rel=\"noopener noreferrer\"\n            >\n              {link.label}\n            </a>\n          </li>\n        ))}\n      </ul>\n    </nav>\n  );\n}\n
+﻿import type { ReactElement } from 'react';
+
+const NavigationLinks = [
+  { key: 'home', label: 'Inicio', path: '/' },
+  { key: 'ecosystem', label: 'Ecosistema', path: '/ecosystem' },
+  { key: 'core', label: 'Core', path: '/core' },
+  { key: 'one', label: 'One', path: '/one' },
+  { key: 'legal', label: 'Legal', path: '/legal' },
+  { key: 'medical', label: 'Medical', path: '/medical' },
+  { key: 'business', label: 'Business', path: '/business' },
+  { key: 'ai', label: 'AI', path: '/ai' },
+  { key: 'contact', label: 'Contacto', path: '/contact' },
+];
+
+export function Navigation(): ReactElement {
+  return (
+    <nav className="navigation-portal" aria-label="Navegación principal del portal">
+      <ul className="navigation-links">
+        {NavigationLinks.map((link) => (
+          <li key={link.key} className="navigation-item">
+            <a
+              href={link.path}
+              className="navigation-link"
+              rel="noopener noreferrer"
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

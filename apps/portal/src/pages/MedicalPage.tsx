@@ -1,1 +1,34 @@
-/**\n * MedicalPage - Página del sector Medical (información reservada S4).\n * Datos públicos generales, sin contenido interno vertical.\n *\n * Responsibility: Medical sector public placeholder, S4 activable.\n * No crea contenido Legal/Medical/Business internamente.\n * @version 0.1.0\n */\nimport { React } from 'react';\nimport { Header } from '../components/Header';\nimport { Navigation } from '../components/Navigation';\nimport { Footer } from '../components/Footer';\n\n\nexport function MedicalPage(): React.ReactElement {\n  return (\n    <main className=\"page-medical\" aria-label=\"Página sector Medical\">\n      <Header />\n      <Navigation />\n      <section className=\"page-content\" aria-section=\"medical-content\">\n        <h2 className=\"page-title\">Sector Medical</h2>\n        <p className=\"page-intro\">\n          Información sector Medical - nivel público S4.\n        </p>\n        <ul className=\"medical-info\">\n          <li>\n            <strong>Clasificación:</strong> Información reservada S4\n          </li>\n          <li>\n            <strong>Acceso:</strong> Público, lectura solamente\n          </li>\n          <li>\n            <strong>Propósito:</strong> Referencia institucional\n          </li>\n        </ul>\n        <p className=\"medical-disclaimer\">\n          Información reservada según clasificación S4. Sin datos internos.\n        </p>\n      </section>\n      <Footer />\n    </main>\n  );\n}\n
+import type { ReactElement } from 'react';
+import { Header } from '../components/Header';
+import { Navigation } from '../components/Navigation';
+import { Footer } from '../components/Footer';
+
+export function MedicalPage(): ReactElement {
+  return (
+    <main className="page-medical" aria-label="Página sector Medical">
+      <Header />
+      <Navigation />
+      <section className="page-content" aria-label="medical-content">
+        <h2 className="page-title">Sector Medical</h2>
+        <p className="page-intro">
+          Información sector Medical - nivel público S4.
+        </p>
+        <ul className="medical-info">
+          <li>
+            <strong>Clasificación:</strong> Información reservada S4
+          </li>
+          <li>
+            <strong>Acceso:</strong> Público, lectura solamente
+          </li>
+          <li>
+            <strong>Propósito:</strong> Referencia institucional
+          </li>
+        </ul>
+        <p className="medical-disclaimer">
+          Información reservada según clasificación S4. Sin datos internos.
+        </p>
+      </section>
+      <Footer />
+    </main>
+  );
+}

@@ -1,22 +1,21 @@
-/** ContactPage - Página de contacto institucional, solo lectura. */
-import { React } from 'react';
+import type { ReactElement } from 'react';
 import { Header } from '../components/Header';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
 
-export function ContactPage(): React.ReactElement {
+export function ContactPage(): ReactElement {
   return (
     <main className="page-contact" aria-label="Página contacto institucional">
       <Header />
       <Navigation />
-      <section className="page-content" aria-section="contact-content">
+      <section className="page-content" aria-label="contact-content">
         <h2 className="page-title">Contacto</h2>
         <p className="page-intro">Datos institucionales y contacto básico.</p>
         <div className="contact-info">
-          <h3>Institutional Contact</h3>
+          <h3>Contacto Institucional</h3>
           <ul>
             <li>
-              <strong>Email:</strong> contacto@puntocerosystem.example
+              <strong>Email:</strong> contacto@puntocerosystem.com
             </li>
             <li>
               <strong>Formulario:</strong> Disponible en modo solo lectura
