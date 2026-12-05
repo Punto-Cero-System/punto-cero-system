@@ -18,6 +18,8 @@
  * @throws Error if validation fails
  */
 
+import { ConsumerUniversal } from './ConsumerUniversal'
+
 export interface CreateConsumerUniversalParams {
   consumerType: 'legal' | 'medical' | 'business' | 'One';
   consumerName: string;

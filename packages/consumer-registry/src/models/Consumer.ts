@@ -15,6 +15,8 @@
  * Status: Foundation - types and interfaces only
  */
 
+import { ConsumerIdentity } from './ConsumerIdentity'
+
 export interface Consumer {
   id: string;
   identity: ConsumerIdentity;

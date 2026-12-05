@@ -1,0 +1,19 @@
+{
+  "name": "punto-cero-runtime-bridge",
+  "version": "0.1.0",
+  "description": "Punto Cero System Runtime Bridge",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "test": "echo 'No tests yet'"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-runtime-contracts": "workspace:^",
+    "punto-cero-runtime-services": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

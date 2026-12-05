@@ -1,0 +1,29 @@
+{
+  "name": "punto-cero-system-runtime",
+  "version": "0.1.0",
+  "description": "Punto Cero System Runtime L2 - Entry point for consumer integration",
+  "private": true,
+  "main": "dist/main.js",
+  "types": "dist/main.d.ts",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "test": "pnpm run build && node --test test/*.test.cjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-runtime-application": "workspace:^",
+    "punto-cero-runtime-bridge": "workspace:^",
+    "punto-cero-runtime-infrastructure": "workspace:^",
+    "punto-cero-runtime-services": "workspace:^",
+    "punto-cero-universal-adapter": "workspace:^",
+    "punto-cero-core-client": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "22.20.5"
+  }
+}

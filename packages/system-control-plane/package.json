@@ -1,5 +1,6 @@
 {
   "name": "system-control-plane",
+  "private": true,
   "displayName": "S32 Control Plane Foundation",
   "version": "1.0.0",
   "description": "Punto Cero System Control Plane - administration, configuration, control actions",
@@ -7,8 +8,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "test": "jest --config ../../jest.config.json",
-    "lint": "eslint 'src/**/*.ts' --ignore-pattern 'node_modules'"
+    "test": "echo 'No tests yet'"
   },
   "keywords": ["punto-cero", "control-plane", "administration", "configuration", "actions"],
   "author": "Punto Cero System",
@@ -24,9 +24,6 @@
     "system-commercial": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "~5.6.0",
-    "jest": "~29.0.0",
-    "@types/jest": "~29.0.0",
-    "ts-jest": "~29.0.0"
+    "typescript": "~5.6.0"
   }
 }

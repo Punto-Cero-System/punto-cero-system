@@ -1,0 +1,27 @@
+{
+  "name": "punto-cero-runtime-application",
+  "version": "0.1.0",
+  "description": "Punto Cero System Runtime Application composition layer",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "test": "node --test test/*.test.cjs",
+    "typecheck": "tsc --project tsconfig.typecheck.json --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-runtime-bridge": "workspace:^",
+    "punto-cero-runtime-contracts": "workspace:^",
+    "punto-cero-runtime-infrastructure": "workspace:^",
+    "punto-cero-runtime-services": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "^5.0.0"
+  }
+}

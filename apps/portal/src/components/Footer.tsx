@@ -1,4 +1,5 @@
 ﻿import type { ReactElement } from 'react';
+import { Link } from 'react-router-dom';
 
 export function Footer(): ReactElement {
   return (
@@ -8,10 +9,10 @@ export function Footer(): ReactElement {
           <h4>Enlaces</h4>
           <ul className="footer-links-list">
             <li>
-              <a href="/" rel="noopener noreferrer">Inicio</a>
+              <Link to="/">Inicio</Link>
             </li>
             <li>
-              <a href="/contact" rel="noopener noreferrer">Contacto</a>
+              <Link to="/contact">Contacto</Link>
             </li>
           </ul>
         </div>
@@ -19,7 +20,7 @@ export function Footer(): ReactElement {
           <h4>Legal</h4>
           <ul className="footer-links-list">
             <li>
-              <a href="/legal" rel="noopener noreferrer">Legal</a>
+              <Link to="/legal">Legal</Link>
             </li>
             <li>
               <a href="/privacy" rel="noopener noreferrer">Política de Privacidad</a>

@@ -31,3 +31,27 @@ export interface SystemError extends CoreClientError {
   /** Código de error interno */
   internalCode: 'INITIALIZATION' | 'VALIDATION' | 'TRANSPORT' | 'UNKNOWN'
 }
+
+export class CoreClientConfigurationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CoreClientConfigurationError'
+  }
+}
+
+export class CoreClientExecutionError extends Error {
+  constructor(
+    message: string,
+    readonly code: 'NOT_CONNECTED' | 'UNSUPPORTED_TRANSPORT',
+  ) {
+    super(message)
+    this.name = 'CoreClientExecutionError'
+  }
+}
+
+export class CoreCommunicationModeError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CoreCommunicationModeError'
+  }
+}

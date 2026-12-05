@@ -6,8 +6,8 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc build --project tsconfig.json",
-    "watch": "tsc watch",
+    "build": "tsc --project tsconfig.json",
+    "watch": "tsc --watch",
     "test": "echo 'No tests yet'"
   },
   "keywords": [
@@ -17,5 +17,7 @@
     "system"
   ],
   "license": "MIT",
-  "workspaces": []
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
 }

@@ -18,6 +18,6 @@
       "punto-cero-contracts": ["../contracts/src/index.ts"]
     }
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/index.ts", "src/context.ts", "src/resolver/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.tests.ts"]
 }

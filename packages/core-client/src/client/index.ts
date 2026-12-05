@@ -1,3 +1,12 @@
+import type { CoreClientConfig, ExecutionRequestWire, ExecutionResultWire } from '../types'
+import {
+  CoreClientConfigurationError,
+  CoreClientExecutionError,
+} from '../errors'
+import { createCoreHttpCommunication } from '../communication/http-communication'
+import type { CommunicationInterface } from '../communication/interface'
+import { InternalCommunication } from '../communication/interface'
+
 /**
  * Core Client - Cliente de comunicación hacia Core L1.
  * Encapsula la conexión y estado con el Core.
@@ -13,6 +22,10 @@ export interface CoreClient {
   config: CoreClientConfig
   /** Inicializa el cliente con configuración */
   initialize(config: CoreClientConfig): Promise<void>
+  /** Ejecuta Core cuando el transporte configurado soporta el contrato oficial. */
+  executeCore?(request: ExecutionRequestWire): Promise<ExecutionResultWire>
+  /** Cierra el transporte si el cliente lo administra. */
+  close?(): Promise<void>
   /** Obtiene el estado actual del cliente */
   getStatus(): ClientStatus
   /** Establece el estado actual del cliente */
@@ -39,6 +52,7 @@ export class CoreClientImpl implements CoreClient {
   public status: ClientStatus
   public version: string
   public config: CoreClientConfig
+  private communication: CommunicationInterface
 
   constructor(clientId: string, config?: CoreClientConfig) {
     this.clientId = clientId
@@ -47,16 +61,60 @@ export class CoreClientImpl implements CoreClient {
       coreVersion: '',
       timeout: 30000
     }
+    this.communication = new InternalCommunication()
     this.status = DEFAULT_CORE_CLIENT_STATUS
     this.version = DEFAULT_CORE_CLIENT_VERSION
   }
 
   public async initialize(config: CoreClientConfig): Promise<void> {
     this.config = config
-    this.status = 'connecting' as ClientStatus
-    // Simulación de inicialización - no hay conexión real todavía
-    await Promise.resolve()
-    this.status = 'connected' as ClientStatus
+    this.status = 'connecting'
+    try {
+      const nextCommunication = this.createCommunication(config)
+      await nextCommunication.initialize?.()
+      if (nextCommunication !== this.communication) {
+        await this.communication.close()
+      }
+      this.communication = nextCommunication
+      this.status = 'connected'
+    } catch (error) {
+      this.status = 'disconnected'
+      throw error
+    }
+  }
+
+  public async executeCore(
+    request: ExecutionRequestWire,
+  ): Promise<ExecutionResultWire> {
+    if (this.status !== 'connected') {
+      throw new CoreClientExecutionError(
+        'Core Client must be connected before executing Core',
+        'NOT_CONNECTED',
+      )
+    }
+    if (this.communication.executeCore === undefined) {
+      throw new CoreClientExecutionError(
+        'The selected communication does not support ExecutionRequest/ExecutionResult',
+        'UNSUPPORTED_TRANSPORT',
+      )
+    }
+    return this.communication.executeCore(request)
+  }
+
+  public async close(): Promise<void> {
+    this.status = 'disconnecting'
+    await this.communication.close()
+    this.status = 'disconnected'
+  }
+
+  private createCommunication(config: CoreClientConfig): CommunicationInterface {
+    if (config.transport === 'http') {
+      return createCoreHttpCommunication(config)
+    }
+    if (config.transport !== undefined && config.transport !== 'internal') {
+      throw new CoreClientConfigurationError('Unsupported Core Client transport')
+    }
+    return new InternalCommunication()
   }
 
   public getStatus(): ClientStatus {

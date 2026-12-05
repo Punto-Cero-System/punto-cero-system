@@ -1,18 +1,18 @@
 /** 
  * SystemMonitor - S29 Operations Layer Services
- * Responsibility: Observe Runtime, Governance, Execution states
+ * Responsibility: Report the legacy Runtime, Governance, and Execution placeholders
  * Constraint: NO vertical logic (read-only observation only)
- * Constraint: Uses existing S10-S28 GovernanceRecorder and ExecutionOrchestrator patterns
+ * Constraint: Does not query live Runtime, Governance, or Execution components
  */
 export class SystemMonitor {
-  /** Observe Runtime layer states (read-only, queries existing components) */
+  /** Report placeholder Runtime layer states */
   static observeRuntime(): { 
     identity: string; 
     tenant: string; 
     context: string; 
     status: string 
   } {
-    // Observes existing S11-S14 runtime layers, no modification
+    // Static placeholder; no Runtime provider is connected.
     return {
       identity: 'system-universal',
       tenant: 'system-default',
@@ -21,13 +21,13 @@ export class SystemMonitor {
     };
   }
   
-  /** Observe GovernanceRuntime events (observer pattern, read-only) */
+  /** Report placeholder governance state */
   static observeGovernance(): { 
     lastEvent: string; 
     eventCount: number; 
     observerPattern: boolean 
   } {
-    // Queries GovernanceRecorder observer pattern, no modification
+    // Static placeholder; no Governance recorder is connected.
     return {
       lastEvent: 'audit_check',
       eventCount: 0,
@@ -35,13 +35,13 @@ export class SystemMonitor {
     };
   }
   
-  /** Observe ExecutionRuntime triple-validate pattern (read-only) */
+  /** Report placeholder execution state */
   static observeExecution(): { 
     pattern: string; 
     validation: 'TRIPLE-VALIDATE' | 'PASSED' | 'FAILED';
     status: string 
   } {
-    // Queries ExecutionOrchestrator triple-validate pattern, no modification
+    // Static placeholder; no Core execution result is queried.
     return {
       pattern: 'TRIPLE-VALIDATE',
       validation: 'PASSED',

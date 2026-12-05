@@ -1,15 +1,22 @@
+import type { ExecutionRequestWire, ExecutionResultWire } from '../types/execution'
+import type { Request, Response } from '../types'
+
 /**
  * Communication Interface - Abstracción interna para comunicación con Core L1.
  * Define la firma para enviar requests y recibir responses.
  * Permite futuro transporte (HTTP, RPC, sin proceso) sin cambiar la lógica del cliente.
- *
- * NOTA: Esta es una abstracción ONLY. No implementa conexión externa todavía.
  */
 export interface CommunicationInterface {
   /** Envía una request a Core L1 y retorna una response.
    *  Sin implementación real en S10.3 - placeholder para futuras fases.
    */
   send<T>(request: Request): Promise<Response<T>>
+
+  /** Ejecuta el contrato oficial de Core cuando el transporte lo soporta. */
+  executeCore?(request: ExecutionRequestWire): Promise<ExecutionResultWire>
+
+  /** Inicializa el transporte si requiere una comprobación de disponibilidad. */
+  initialize?(): Promise<void>
 
   /** Cierra la conexión o recurso asociado.
    *  Sin implementación real en S10.3 - placeholder para futuras fases.
@@ -32,6 +39,26 @@ export class InternalCommunication implements CommunicationInterface {
       success: true,
       result: null as T | null,
       error: null
+    }
+  }
+
+  async executeCore(_request: ExecutionRequestWire): Promise<ExecutionResultWire> {
+    const referencia = _request.solicitud?.referencia ?? 'sin-referencia'
+    return {
+      referencia_ejecucion: referencia,
+      admision: {
+        outcome: 'rejected',
+        solicitud: _request.solicitud ?? { cuerpo: {}, referencia: null },
+        causa: 'Internal communication does not support Core execution',
+      },
+      consumo: null,
+      identidad: null,
+      contexto: null,
+      decision: null,
+      capacidad: null,
+      detencion: 'gateway',
+      constancias: [],
+      comunicacion: null,
     }
   }
 

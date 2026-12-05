@@ -9,6 +9,15 @@
 export * from './types'
 export * from './client'
 export * from './errors'
+export * from './communication/interface'
+export * from './communication/http-communication'
+export * from './http'
+export {
+  CoreWireValidationError,
+  deserializeExecutionResult,
+  parseExecutionResult,
+  serializeExecutionRequest,
+} from './wire/execution'
 
 /** Versión del paquete core-client. */
 export const VERSION = '0.2.0-next'

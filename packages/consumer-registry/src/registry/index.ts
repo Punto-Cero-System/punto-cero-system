@@ -18,6 +18,11 @@
  * Status: Foundation - interfaces and types only
  */
 
+import { ConsumerUniversal } from '../models/ConsumerUniversal'
+import type { AuthorizationDecision } from 'punto-cero-runtime-contracts'
+
+export type { AuthorizationDecision }
+
 export interface ConsumerStatus {
   active: 'active';
   pending: 'pending';

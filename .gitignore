@@ -5,3 +5,19 @@ dist/
 *.backup
 src-backup/
 .pnpm_store/
+.turbo/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Secrets and certificates
+.env
+.env.*
+!.env.staging.example
+certs/
+
+# Build artifacts in src (should go to dist/)
+packages/*/src/**/*.js
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.js.map
+packages/*/src/**/*.d.ts.map

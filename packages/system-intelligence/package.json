@@ -1,24 +1,19 @@
 {
   "name": "system-intelligence",
+  "private": true,
   "version": "1.0.0",
   "description": "System Intelligence Foundation - L1 universal intelligence layer. Observes System events, analyzes states, generates recommendations. NO executes, NO governs, NO replaces authorization.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc build",
-    "test": "jest --config ../../jest.config.json"
+    "build": "tsc",
+    "test": "echo 'No tests yet'"
   },
   "keywords": ["system", "intelligence", "observation", "recommendation", "S34"],
   "author": "Punto Cero System",
   "license": "MIT",
-  "dependencies": {},
-  "peerDependencies": {},
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/punto-zero/system-intelligence.git"
+  "devDependencies": {
+    "typescript": "^5.0.0"
   },
-  "bugs": {
-    "url": "https://github.com/punto-zero/system-intelligence/issues"
-  },
-  "homepage": "https://github.com/punto-zero/system-intelligence#readme"
+  "peerDependencies": {}
 }

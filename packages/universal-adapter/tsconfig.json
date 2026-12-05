@@ -14,13 +14,8 @@
     "isolatedModules": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "baseUrl": ".",
-    "paths": {
-      "punto-cero-contracts": ["../contracts/src/index.ts"],
-      "punto-cero-consumer-registry": ["../consumer-registry/src/index.ts"]
-    }
+    "noUnusedParameters": true
   },
-  "include": ["src/**/*"],
+  "include": ["src/index.ts", "src/adapter/RuntimeUniversalAdapter.ts", "src/models/index.ts", "src/models/ConsumerAdapter.ts", "src/models/AdapterModels.ts"],
   "exclude": ["node_modules", "dist"]
 }

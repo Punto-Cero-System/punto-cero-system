@@ -1,0 +1,21 @@
+{
+  "name": "punto-cero-runtime-infrastructure",
+  "version": "0.1.0",
+  "description": "Punto Cero System Runtime Infrastructure - authority bindings and Core execution adapter",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "test": "echo 'No tests yet'"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "punto-cero-runtime-services": "workspace:^",
+    "punto-cero-runtime-contracts": "workspace:^",
+    "punto-cero-contracts": "workspace:^",
+    "punto-cero-core-client": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

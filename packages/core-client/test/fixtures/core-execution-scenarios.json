@@ -1,0 +1,946 @@
+{
+  "consumer-unknown": {
+    "referencia_ejecucion": "fixture-consumer-unknown",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "consumer-unknown"
+        },
+        "referencia": "fixture-consumer-unknown"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "unknown",
+      "causa": "consumidor no registrado: fixture-consumer",
+      "consumidor": null
+    },
+    "identidad": null,
+    "contexto": null,
+    "decision": null,
+    "capacidad": null,
+    "detencion": "consumer_registry",
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-d7578262e61953e2690f83f83fc22cd916eadb273ecd32c7e836ca5b9516d633",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-consumer-unknown",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-54c3397b55152ff455afe5b962c9ff911fef1237ebe275ef8338a2c1155cbd96",
+          "tipo": "consumo",
+          "causa": "consumidor no registrado: fixture-consumer",
+          "resultado": "unknown",
+          "referencia": "fixture-consumer-unknown",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-3944f26b3c77f62a096a1cd3a82b5460f703f788e0e579e4f22fedd302535959",
+          "tipo": "cierre",
+          "causa": "trayectoria detenida en consumer_registry sin avanzar por defecto",
+          "resultado": "detenida",
+          "referencia": "fixture-consumer-unknown",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "consumer-unavailable": {
+    "referencia_ejecucion": "fixture-consumer-unavailable",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "consumer-unavailable"
+        },
+        "referencia": "fixture-consumer-unavailable"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "unavailable",
+      "causa": "consumidor registrado pero no habilitado: fixture-consumer",
+      "consumidor": null
+    },
+    "identidad": null,
+    "contexto": null,
+    "decision": null,
+    "capacidad": null,
+    "detencion": "consumer_registry",
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-f9f2a64faf18c9c847e535a24ab714850e18f6141b7b8417dc563a07f849cba8",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-consumer-unavailable",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-bf4af1620bec0250132925fce615cfca8a098ff986ff1dc23bc0e6bef103d4ce",
+          "tipo": "consumo",
+          "causa": "consumidor registrado pero no habilitado: fixture-consumer",
+          "resultado": "unavailable",
+          "referencia": "fixture-consumer-unavailable",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-a67ac8d5e163b972705d6bae62403f40ffa29f3d7585b7f7dca16cf683d65d53",
+          "tipo": "cierre",
+          "causa": "trayectoria detenida en consumer_registry sin avanzar por defecto",
+          "resultado": "detenida",
+          "referencia": "fixture-consumer-unavailable",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "identity-unknown": {
+    "referencia_ejecucion": "fixture-identity-unknown",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "identity-unknown"
+        },
+        "referencia": "fixture-identity-unknown"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "resolved",
+      "causa": null,
+      "consumidor": {
+        "identificador": "fixture-consumer",
+        "estado": "habilitado"
+      }
+    },
+    "identidad": {
+      "estado": "UNKNOWN",
+      "referencia": "fixture-identity",
+      "causa": "identidad no registrada"
+    },
+    "contexto": null,
+    "decision": null,
+    "capacidad": null,
+    "detencion": "identity",
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-efa71bd1af0a40346b472b67976e60f342a24040e2dfc64fedaf57cc5385216b",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-identity-unknown",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-63a9624aaf092dad3c2a7c93373e3166ed58f48329958604f76a71160a34d843",
+          "tipo": "consumo",
+          "causa": "constancia de consumidor resuelta",
+          "resultado": "resolved",
+          "referencia": "fixture-identity-unknown",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-45f78a8aa00b72d550f26b4c03b3a720316dc596adb0b4386c722eede716c8e2",
+          "tipo": "identidad",
+          "causa": "identidad no registrada",
+          "resultado": "UNKNOWN",
+          "referencia": "fixture-identity-unknown",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-25878990fc9bdc67b01a50186a45d627765106c157e9f0d8616f62efc1357d5e",
+          "tipo": "cierre",
+          "causa": "trayectoria detenida en identity sin avanzar por defecto",
+          "resultado": "detenida",
+          "referencia": "fixture-identity-unknown",
+          "momento": 4,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "identity-unavailable": {
+    "referencia_ejecucion": "fixture-identity-unavailable",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "identity-unavailable"
+        },
+        "referencia": "fixture-identity-unavailable"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "resolved",
+      "causa": null,
+      "consumidor": {
+        "identificador": "fixture-consumer",
+        "estado": "habilitado"
+      }
+    },
+    "identidad": {
+      "estado": "UNAVAILABLE",
+      "referencia": "fixture-identity",
+      "causa": "identidad no habilitada"
+    },
+    "contexto": null,
+    "decision": null,
+    "capacidad": null,
+    "detencion": "identity",
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-bb6ec0f3cc542d4343ed25fa705855c9ddf945b98a39f74e84dcdb641294dcf6",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-identity-unavailable",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-ceae001a72bb01975c385cac0e550e8c4f0eaae24ecc5ff9ed87f93d07021960",
+          "tipo": "consumo",
+          "causa": "constancia de consumidor resuelta",
+          "resultado": "resolved",
+          "referencia": "fixture-identity-unavailable",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-5d8aac11f7c1f479bb5f65b995a4913095811427d782074d37d1fd54a7cd103d",
+          "tipo": "identidad",
+          "causa": "identidad no habilitada",
+          "resultado": "UNAVAILABLE",
+          "referencia": "fixture-identity-unavailable",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-e507cbb5d3c45df37f2edcb87defca8c48c9ff48f13b13f8ae6c2260a2615c17",
+          "tipo": "cierre",
+          "causa": "trayectoria detenida en identity sin avanzar por defecto",
+          "resultado": "detenida",
+          "referencia": "fixture-identity-unavailable",
+          "momento": 4,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "authorization-denied": {
+    "referencia_ejecucion": "fixture-authorization-denied",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "authorization-denied"
+        },
+        "referencia": "fixture-authorization-denied"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "resolved",
+      "causa": null,
+      "consumidor": {
+        "identificador": "fixture-consumer",
+        "estado": "habilitado"
+      }
+    },
+    "identidad": {
+      "estado": "IDENTIFIED",
+      "referencia": "fixture-identity",
+      "causa": null
+    },
+    "contexto": {
+      "outcome": "READY",
+      "causa": null,
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "decision": {
+      "outcome": "denied",
+      "causa": "acto denegado por regla gobernada: fixture.action",
+      "referencia": "context:1",
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "capacidad": null,
+    "detencion": "authorization",
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-855bc2ad26746782a38dbf675539469a0973e471aaa76a907c00808f2c126d79",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-authorization-denied",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-dbd51434b71aacab5cce6a9df213a041f8dc1e37c6865ceb26d9e27ce2461925",
+          "tipo": "consumo",
+          "causa": "constancia de consumidor resuelta",
+          "resultado": "resolved",
+          "referencia": "fixture-authorization-denied",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-313f33a1fa373456e8c9e3c760dd314ec9adbe5885e1222e3b33cb9985ea8b7e",
+          "tipo": "identidad",
+          "causa": "afirmación de identidad activa",
+          "resultado": "IDENTIFIED",
+          "referencia": "fixture-authorization-denied",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-a49ce4cbd7b3e3a036e4d6f31cf21ad68674ddf42049799626af92d7997c0a80",
+          "tipo": "contexto",
+          "causa": "contexto declarado apto",
+          "resultado": "READY",
+          "referencia": "fixture-authorization-denied",
+          "momento": 4,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-adf2ef02f92d8d08605b402ef11aaf4c93a0fc03b42f557b1d82222d7cdfd9fd",
+          "tipo": "decision",
+          "causa": "acto denegado por regla gobernada: fixture.action",
+          "resultado": "denied",
+          "referencia": "fixture-authorization-denied",
+          "momento": 5,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-20c30f22a7422b98ef2bf82fdc2ad0b7c613c817d8c26d102a53f9b239836e69",
+          "tipo": "cierre",
+          "causa": "trayectoria detenida en authorization sin avanzar por defecto",
+          "resultado": "detenida",
+          "referencia": "fixture-authorization-denied",
+          "momento": 6,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "authorization-indeterminate": {
+    "referencia_ejecucion": "fixture-authorization-indeterminate",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "authorization-indeterminate"
+        },
+        "referencia": "fixture-authorization-indeterminate"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "resolved",
+      "causa": null,
+      "consumidor": {
+        "identificador": "fixture-consumer",
+        "estado": "habilitado"
+      }
+    },
+    "identidad": {
+      "estado": "IDENTIFIED",
+      "referencia": "fixture-identity",
+      "causa": null
+    },
+    "contexto": {
+      "outcome": "READY",
+      "causa": null,
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "decision": {
+      "outcome": "indeterminate",
+      "causa": "sin regla gobernada que permita juzgar el acto: fixture.action",
+      "referencia": "context:1",
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "capacidad": null,
+    "detencion": "authorization",
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-4ead18178b7747cb321a3a028e8c70696b03370c42e071eba863534c341645e7",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-authorization-indeterminate",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-17cbe70498d4706a0daf45a347b8796bf4cdd11ce1183f38327d803ecb05ef05",
+          "tipo": "consumo",
+          "causa": "constancia de consumidor resuelta",
+          "resultado": "resolved",
+          "referencia": "fixture-authorization-indeterminate",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-1feaa2cefa04215bb0ccd4c2f71c8e04751e7dcbff192c8c3df9a3f5eeddf219",
+          "tipo": "identidad",
+          "causa": "afirmación de identidad activa",
+          "resultado": "IDENTIFIED",
+          "referencia": "fixture-authorization-indeterminate",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-382be54836ad3a5d4dc1c84e04497b03454608cd4fa98f588e31d179c9d8b847",
+          "tipo": "contexto",
+          "causa": "contexto declarado apto",
+          "resultado": "READY",
+          "referencia": "fixture-authorization-indeterminate",
+          "momento": 4,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-e5e17b3a4f61a6806c1c4e86c7679ab89d57cfd3b0b1bb63b79270bdc4d6c12d",
+          "tipo": "decision",
+          "causa": "sin regla gobernada que permita juzgar el acto: fixture.action",
+          "resultado": "indeterminate",
+          "referencia": "fixture-authorization-indeterminate",
+          "momento": 5,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-fd90797dad28e275e25ac80d179fcaba6daeff27340daa4cf3ad7f3f728c4651",
+          "tipo": "cierre",
+          "causa": "trayectoria detenida en authorization sin avanzar por defecto",
+          "resultado": "detenida",
+          "referencia": "fixture-authorization-indeterminate",
+          "momento": 6,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "capability-unknown": {
+    "referencia_ejecucion": "fixture-capability-unknown",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "capability-unknown"
+        },
+        "referencia": "fixture-capability-unknown"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "resolved",
+      "causa": null,
+      "consumidor": {
+        "identificador": "fixture-consumer",
+        "estado": "habilitado"
+      }
+    },
+    "identidad": {
+      "estado": "IDENTIFIED",
+      "referencia": "fixture-identity",
+      "causa": null
+    },
+    "contexto": {
+      "outcome": "READY",
+      "causa": null,
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "decision": {
+      "outcome": "authorized",
+      "causa": "acto autorizado por regla gobernada: fixture.action",
+      "referencia": "context:1",
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "capacidad": {
+      "outcome": "unknown",
+      "causa": "no existe capacidad registrada para lo solicitado",
+      "referencia": "fixture.capability",
+      "capacidad": null
+    },
+    "detencion": null,
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-8617ab868c066f2824975a679d8a315c216ebc6bcc01cc4c3390f04cf71cb2e1",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-capability-unknown",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-ac8bc28a1c1e721ab16de97dc1bbc6efd11c46140af0b7b3b77c6d0ac06c06e6",
+          "tipo": "consumo",
+          "causa": "constancia de consumidor resuelta",
+          "resultado": "resolved",
+          "referencia": "fixture-capability-unknown",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-e39439cb81cb9ab42dc0d51eb83810bfc063e32c6136dcb37b3ae4d6cb5adb8a",
+          "tipo": "identidad",
+          "causa": "afirmación de identidad activa",
+          "resultado": "IDENTIFIED",
+          "referencia": "fixture-capability-unknown",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-3f41da1a3198fa2b279e1cf0c3ca08f76b2cb3b7ed6e0a9a33e3bb36b2787c3b",
+          "tipo": "contexto",
+          "causa": "contexto declarado apto",
+          "resultado": "READY",
+          "referencia": "fixture-capability-unknown",
+          "momento": 4,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-a0fd0daea25f0d38946f2a7158285ba5be28b038b2cb3bfa37bc0fc54bac2b22",
+          "tipo": "decision",
+          "causa": "acto autorizado por regla gobernada: fixture.action",
+          "resultado": "authorized",
+          "referencia": "fixture-capability-unknown",
+          "momento": 5,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-28c72462b2a0b878ec188b32b3a50986389b130a3af3abeca2828b0ac9e9815b",
+          "tipo": "capacidad",
+          "causa": "no existe capacidad registrada para lo solicitado",
+          "resultado": "unknown",
+          "referencia": "fixture-capability-unknown",
+          "momento": 6,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-b3e93c0d2ee0eebb4e28308393de4045cb9e70b53625b8f260e80a16d05238d1",
+          "tipo": "cierre",
+          "causa": "resolución de capacidad entregada al flujo",
+          "resultado": "completada",
+          "referencia": "fixture-capability-unknown",
+          "momento": 7,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  },
+  "capability-unavailable": {
+    "referencia_ejecucion": "fixture-capability-unavailable",
+    "admision": {
+      "outcome": "admitted",
+      "solicitud": {
+        "cuerpo": {
+          "example": "from-core-contract",
+          "scenario": "capability-unavailable"
+        },
+        "referencia": "fixture-capability-unavailable"
+      },
+      "causa": null
+    },
+    "consumo": {
+      "outcome": "resolved",
+      "causa": null,
+      "consumidor": {
+        "identificador": "fixture-consumer",
+        "estado": "habilitado"
+      }
+    },
+    "identidad": {
+      "estado": "IDENTIFIED",
+      "referencia": "fixture-identity",
+      "causa": null
+    },
+    "contexto": {
+      "outcome": "READY",
+      "causa": null,
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "decision": {
+      "outcome": "authorized",
+      "causa": "acto autorizado por regla gobernada: fixture.action",
+      "referencia": "context:1",
+      "contexto": {
+        "identificador": "context:1",
+        "consumidor": {
+          "identificador": "fixture-consumer",
+          "estado": "habilitado"
+        },
+        "identidad": {
+          "estado": "IDENTIFIED",
+          "referencia": "fixture-identity",
+          "causa": null
+        }
+      }
+    },
+    "capacidad": {
+      "outcome": "unavailable",
+      "causa": "la capacidad existe pero no está vigente",
+      "referencia": "fixture.capability",
+      "capacidad": null
+    },
+    "detencion": null,
+    "constancias": [
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-1634d507e32e2eab17f19ea8022034f264ea5913f394ee8343dc5f792283f2a6",
+          "tipo": "admision",
+          "causa": "solicitud admitida en la frontera única",
+          "resultado": "admitted",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 1,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-910a14630829567c779cd122606f55f0bf35a828f740e3d2191d8372025d1ef7",
+          "tipo": "consumo",
+          "causa": "constancia de consumidor resuelta",
+          "resultado": "resolved",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 2,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-a602bd0eca2805d3e987f20fff7ac1ddd1b4ddb1e994aefd32dd2684bcbc6022",
+          "tipo": "identidad",
+          "causa": "afirmación de identidad activa",
+          "resultado": "IDENTIFIED",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 3,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-c03bf67ea027119e5b79d65c075002e97507a6ba2d12f106248a6bbd80fbfffe",
+          "tipo": "contexto",
+          "causa": "contexto declarado apto",
+          "resultado": "READY",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 4,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-ae441f4589007e345aecf7b0aa57f229852e280ed222c5149cecea536c842d2a",
+          "tipo": "decision",
+          "causa": "acto autorizado por regla gobernada: fixture.action",
+          "resultado": "authorized",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 5,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-4ca5722d7cc67bc8434481ee537c1a28a59406a22dfa218ab7437a86a84305b3",
+          "tipo": "capacidad",
+          "causa": "la capacidad existe pero no está vigente",
+          "resultado": "unavailable",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 6,
+          "estado": "disponible"
+        }
+      },
+      {
+        "outcome": "registered",
+        "causa": null,
+        "evidencia": {
+          "identificador": "aud-f625b4ab69a3e24394baafa89c8cde8a459b5c281c726742a919155cfec560b5",
+          "tipo": "cierre",
+          "causa": "resolución de capacidad entregada al flujo",
+          "resultado": "completada",
+          "referencia": "fixture-capability-unavailable",
+          "momento": 7,
+          "estado": "disponible"
+        }
+      }
+    ],
+    "comunicacion": {
+      "outcome": "invalid",
+      "causa": "hecho sin destinatario logico",
+      "notificacion": null
+    }
+  }
+}

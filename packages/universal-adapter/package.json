@@ -1,15 +1,14 @@
 {
   "name": "punto-cero-universal-adapter",
   "version": "0.1.0",
-  "description": "Punto Cero System - Universal Consumer Adapter Foundation. Standard adapter layer for connecting L2 consumers. No vertical integration, no Core modification, declarations only.",
+  "description": "Punto Cero System - Universal Consumer Adapter Foundation. Standard adapter layer for connecting L2 consumers.",
   "private": true,
-  "version": "0.1.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc build --project tsconfig.json",
-    "watch": "tsc watch",
-    "test": "echo 'No tests yet'"
+    "build": "tsc --project tsconfig.json",
+    "watch": "tsc --watch",
+    "test": "node --test test/*.test.cjs"
   },
   "keywords": [
     "punto-cero",
@@ -19,12 +18,14 @@
     "integration"
   ],
   "license": "MIT",
-  "workspaces": [],
   "dependencies": {
-    "punto-cero-contracts": "workspace:^",
-    "punto-cero-consumer-registry": "workspace:^"
+    "punto-cero-runtime-application": "workspace:^",
+    "punto-cero-runtime-contracts": "workspace:^",
+    "punto-cero-contracts": "workspace:^"
   },
   "devDependencies": {
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "punto-cero-core-client": "workspace:^",
+    "punto-cero-runtime-infrastructure": "workspace:^"
   }
 }

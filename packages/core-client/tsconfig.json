@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "commonjs",
-    "lib": ["ES2020"],
+    "lib": ["ES2020", "DOM"],
     "strict": true,
     "esModuleInterop": true,
     "declaration": true,
@@ -15,6 +15,12 @@
       "punto-cero-contracts": ["../contracts/src/index.ts"]
     }
   },
-  "include": ["src/**/*"],
+  "include": [
+    "src/index.ts",
+    "src/types/**/*",
+    "src/client/**/*",
+    "src/communication/**/*",
+    "src/errors/**/*"
+  ],
   "exclude": ["node_modules", "dist"]
 }

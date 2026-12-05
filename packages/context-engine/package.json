@@ -3,12 +3,11 @@
   "version": "0.1.0",
   "description": "Punto Cero System - Context Engine Foundation. Universal context management: identity, organization, workspace, license. No authentication, no users, no vertical integration.",
   "private": true,
-  "version": "0.1.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc build --project tsconfig.json",
-    "watch": "tsc watch",
+    "build": "tsc --project tsconfig.json",
+    "watch": "tsc --watch",
     "test": "echo 'No tests yet'"
   },
   "keywords": [
@@ -22,7 +21,6 @@
     "license"
   ],
   "license": "MIT",
-  "workspaces": [],
   "dependencies": {
     "punto-cero-contracts": "workspace:^"
   },
