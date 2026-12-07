@@ -3,6 +3,8 @@ import type {
   RuntimeApplicationResult,
 } from '../di/RuntimeApplicationDependencies'
 import type { RuntimeOrchestrator } from '../orchestration/RuntimeOrchestrator'
+import { forwardAdmittedOperation } from './ConsumerRuntimeEntryAdapter'
+import { ConsumerTrustValidationError } from '../ports/ConsumerTrustValidationPort'
 
 type SystemContextShape = {
   identity: unknown
@@ -41,6 +43,10 @@ export class RuntimeApplication<
   ): Promise<RuntimeApplicationResult<TWorkspaceContext, TSystemContext, TCapabilityContext>> {
     if (this.lifecycleState !== 'initialized') {
       throw new Error('Runtime Application must be initialized before execution')
+    }
+
+    if (!forwardAdmittedOperation(operation)) {
+      throw new ConsumerTrustValidationError('unavailable', 'Runtime execution was not admitted')
     }
 
     return this.orchestrator.execute(operation)

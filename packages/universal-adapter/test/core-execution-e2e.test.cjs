@@ -9,8 +9,10 @@ const {
   CoreExecutionAdapter,
 } = require('punto-cero-runtime-infrastructure')
 const {
-  createRuntimeConsumerEntry,
+  AuthorityOrchestrator,
+  consumeAdmittedCoreExecution,
 } = require('punto-cero-runtime-application')
+const { createRuntimeConsumerEntry } = require('../../runtime-infrastructure/test/fixtures/runtime-persistence.cjs')
 const { RuntimeUniversalAdapter } = require('../dist/index.js')
 
 const CORE_ROOT = process.env.PUNTO_CERO_CORE_ROOT
@@ -94,8 +96,115 @@ test('routes an L2 request through Universal Adapter and Runtime to CoreRuntime'
     workspace: {},
     license: {},
   }
+  const CONSUMER_ID = fixture.request.referencia_consumidor
+  const trustValidation = {
+    validate: async () => ({
+      consumerId: CONSUMER_ID,
+      trustStatus: 'trusted',
+      scopes: ['runtime.execute'],
+      capabilities: [],
+    }),
+  }
+  const authorities = {
+    consumerTrust: {
+      validate: async () => ({
+        status: 'resolved',
+        resolution: {
+          consumerId: CONSUMER_ID,
+          trustStatus: 'trusted',
+          scopes: ['runtime.execute'],
+          capabilities: ['fixture.capability'],
+        },
+      }),
+    },
+    session: {
+      validate: async () => ({
+        status: 'resolved',
+        resolution: {
+          valid: true,
+          sessionReference: 'test-session',
+          principalReference: 'test-principal-reference',
+        },
+      }),
+    },
+    identity: {
+      resolve: async () => ({
+        status: 'resolved',
+        resolution: {
+          resolved: true,
+          consumerId: CONSUMER_ID,
+          globalIdentityReference: 'global-identity-ref',
+        },
+      }),
+    },
+    license: {
+      resolve: async () => ({
+        status: 'resolved',
+        resolution: { active: true, licenseId: 'test-license' },
+      }),
+    },
+    capability: {
+      resolve: async ({ capabilityId }) => ({
+        status: 'resolved',
+        resolution: { capabilityId, enabled: true },
+      }),
+    },
+    workspace: {
+      resolve: async () => ({
+        status: 'resolved',
+        resolution: {
+          resolved: true,
+          workspace: { workspaceId: 'test-workspace' },
+        },
+      }),
+    },
+  }
+  const evidence = {
+    provider: {
+      getEvidence: async () => ({
+        status: 'available',
+        evidence: {
+          sessionEvidence: { token: 'e2e' },
+          identityEvidence: { token: 'e2e' },
+          licenseEvidence: { token: 'e2e' },
+          capabilityEvidence: { token: 'e2e' },
+          workspaceEvidence: { token: 'e2e' },
+        },
+      }),
+    },
+    adapter: {
+      adapt: (result) => ({
+        status: 'available',
+        inputs: {
+          session: { evidence: result.evidence.sessionEvidence },
+          identity: { evidence: result.evidence.identityEvidence },
+          license: { evidence: result.evidence.licenseEvidence },
+          capability: { evidence: result.evidence.capabilityEvidence },
+          workspace: { evidence: result.evidence.workspaceEvidence },
+        },
+      }),
+    },
+    verifier: {
+      verify: async (request) => ({
+        status: 'verified',
+        verified: true,
+        providerId: 'e2e-test-provider',
+        evidenceId: `evidence-${request.domain}`,
+        reference: request.reference,
+        issuedAt: new Date().toISOString(),
+      }),
+    },
+  }
+  const authorityOrchestrator = new AuthorityOrchestrator(
+    authorities,
+    trustValidation,
+    evidence,
+  )
   const runtimeEntry = createRuntimeConsumerEntry(
     {
+      authorities,
+      authorityOrchestrator,
+      evidence,
       adapters: {
         consumerRegistry: { getConsumer: async () => ({ resolved: true }) },
         workspace: {
@@ -105,7 +214,7 @@ test('routes an L2 request through Universal Adapter and Runtime to CoreRuntime'
         provisioning: { resolveWorkspace: async () => ({ resolved: true }) },
         capability: { resolveCapability: async () => ({ enabled: true }) },
         authorization: { evaluate: async () => ({ decision: 'allowed' }) },
-        coreExecution: new CoreExecutionAdapter(client),
+        coreExecution: new CoreExecutionAdapter(client, consumeAdmittedCoreExecution),
         context: {
           getContextEnvelope: async () => ({ systemContext }),
         },
@@ -121,6 +230,7 @@ test('routes an L2 request through Universal Adapter and Runtime to CoreRuntime'
         contextEnvelope: { systemContext },
       }),
     },
+    trustValidation,
   )
   const l2Consumer = {
     initialize: async () => {},
@@ -139,7 +249,13 @@ test('routes an L2 request through Universal Adapter and Runtime to CoreRuntime'
   const response = await universalAdapter.execute({
     requestId: 'l2-request',
     consumerId: fixture.request.referencia_consumidor,
-    initialContext: {},
+    integrationMetadata: { integrationVersion: '1.0' },
+    initialContext: {
+      licenseId: 'test-license',
+      workspaceId: 'test-workspace',
+    },
+    principalReference: 'test-principal-reference',
+    credentialReference: 'test-credential-reference',
     operation: {
       kind: 'core-execution',
       request: {
@@ -166,7 +282,13 @@ test('routes an L2 request through Universal Adapter and Runtime to CoreRuntime'
     universalAdapter.execute({
       requestId: 'l2-request-after-shutdown',
       consumerId: fixture.request.referencia_consumidor,
-      initialContext: {},
+      integrationMetadata: { integrationVersion: '1.0' },
+      initialContext: {
+        licenseId: 'test-license',
+        workspaceId: 'test-workspace',
+      },
+      principalReference: 'test-principal-reference',
+      credentialReference: 'test-credential-reference',
       operation: {
         kind: 'core-execution',
         request: {

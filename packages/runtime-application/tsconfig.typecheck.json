@@ -7,7 +7,6 @@
     "paths": {
       "punto-cero-runtime-bridge": ["../runtime-bridge/src/index.ts"],
       "punto-cero-runtime-contracts": ["../runtime-contracts/src/index.ts"],
-      "punto-cero-runtime-infrastructure": ["../runtime-infrastructure/src/index.ts"],
       "punto-cero-runtime-services": ["../runtime-services/src/index.ts"],
       "punto-cero-runtime-services/dist/context/RuntimeRequestContextCarrier": [
         "../runtime-services/src/context/RuntimeRequestContextCarrier.ts"

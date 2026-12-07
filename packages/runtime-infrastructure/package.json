@@ -6,10 +6,11 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "test": "echo 'No tests yet'"
+    "test": "node --test test/*.test.cjs"
   },
   "license": "MIT",
   "dependencies": {
+    "pg": "^8.13.1",
     "punto-cero-runtime-services": "workspace:^",
     "punto-cero-runtime-contracts": "workspace:^",
     "punto-cero-contracts": "workspace:^",

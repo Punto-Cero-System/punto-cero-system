@@ -11,11 +11,19 @@ import type {
   WorkspaceProvisioningResolution,
   WorkspaceResolution,
 } from 'punto-cero-runtime-contracts'
-import type {
-  AuthorityAdapterBindings,
-  ExecutionRequestWire,
-  ExecutionResultWire,
-} from 'punto-cero-runtime-infrastructure'
+import type { RuntimeServiceBindings } from 'punto-cero-runtime-bridge'
+import type { AuthorizationService } from 'punto-cero-runtime-services'
+import type { CapabilityAuthorityPort } from '../ports/CapabilityAuthorityPort'
+import type { CoreExecutionPort, ExecutionRequestWire, ExecutionResultWire } from '../ports/CoreExecutionPort'
+import type { ConsumerTrustAuthorityPort } from '../ports/ConsumerTrustAuthorityPort'
+import type { ConsumerTrustRepository } from '../trust/ConsumerTrustRepository'
+import type { IdentityAuthorityPort } from '../ports/IdentityAuthorityPort'
+import type { LicenseAuthorityPort } from '../ports/LicenseAuthorityPort'
+import type { ProvisioningAuthorityPort } from '../ports/ProvisioningAuthorityPort'
+import type { SessionAuthorityPort } from '../ports/SessionAuthorityPort'
+import type { WorkspaceAuthorityPort } from '../ports/WorkspaceAuthorityPort'
+import type { AuthorityOrchestratorPort } from '../ports/AuthorityOrchestratorPort'
+import type { RuntimeEvidenceDependencies } from '../ports/RuntimeEvidenceAdapterPort'
 
 type SystemContextShape = {
   identity: unknown
@@ -24,16 +32,33 @@ type SystemContextShape = {
   license: unknown
 }
 
+export interface RuntimeApplicationAuthorities {
+  consumerTrust: ConsumerTrustAuthorityPort
+  session: SessionAuthorityPort
+  identity: IdentityAuthorityPort
+  license: LicenseAuthorityPort
+  capability: CapabilityAuthorityPort
+  workspace: WorkspaceAuthorityPort
+}
+
 export interface RuntimeApplicationDependencies<
   TWorkspaceContext,
   TSystemContext extends SystemContextShape,
   TCapabilityContext = unknown,
 > {
-  adapters: AuthorityAdapterBindings<
+  adapters: RuntimeServiceBindings<
     TWorkspaceContext,
     TSystemContext,
     TCapabilityContext
-  >
+  > & {
+    provisioning: ProvisioningAuthorityPort
+    authorization: AuthorizationService
+    coreExecution?: CoreExecutionPort
+  }
+  authorities?: RuntimeApplicationAuthorities
+  authorityOrchestrator?: AuthorityOrchestratorPort
+  evidence?: RuntimeEvidenceDependencies
+  consumerTrustRepository?: ConsumerTrustRepository
 }
 
 export type RuntimeApplicationOperation =

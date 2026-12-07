@@ -4,6 +4,7 @@ import type {
 } from '../di/RuntimeApplicationDependencies'
 import type { RuntimeApplicationPort } from './RuntimeApplicationPort'
 import type { RuntimeInitialContext } from './RuntimeContextAdmissionPort'
+import type { ConsumerIntegrationMetadata } from 'punto-cero-runtime-contracts'
 
 export type ConsumerInitialContext = RuntimeInitialContext
 
@@ -13,6 +14,11 @@ export interface ConsumerIntegrationRequest<
 > {
   requestId: string
   consumerId: string
+  principalReference: string
+  credentialReference: string
+  identityReference?: string
+  contextReference?: string
+  integrationMetadata: ConsumerIntegrationMetadata
   initialContext: TContext
   operation: TOperation
 }

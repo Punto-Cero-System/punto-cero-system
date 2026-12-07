@@ -1,14 +1,17 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const http = require('node:http');
+const fs = require('node:fs');
 
 const runtime = require('../dist/main.js');
 const {
   initializeRuntimeComposition,
   shutdownRuntimeComposition,
   getRuntimeComposition,
+  getRuntimeCoreConfig,
 } = require('../dist/runtime-composition.js');
 const fixture = require('../../../packages/core-client/test/fixtures/core-execution-result.json');
+const { createConsumerTrustRepository } = require('punto-cero-runtime-infrastructure');
 
 const TEST_PORT = 39156;
 
@@ -124,7 +127,60 @@ test('production composition rejects missing Runtime trust configuration', async
   clearCoreEnvironment();
 });
 
-test('HTTP exposes liveness, readiness and execute through the composition gate', async () => {
+test('production Core configuration requires CA, server name and paired client credentials', (t) => {
+  t.mock.method(fs, 'readFileSync', () => 'BEGIN CERTIFICATE\nBEGIN PRIVATE KEY');
+  const base = {
+    CORE_HTTP_ENDPOINT: 'https://core.example.com',
+    CORE_HTTP_VERSION: '1',
+    CORE_HTTP_ENVIRONMENT: 'production',
+    CORE_TLS_CA_FILE: 'ca.pem',
+    CORE_TLS_SERVER_NAME: 'core.example.com',
+  };
+  try {
+    for (const changes of [
+      { CORE_TLS_CA_FILE: undefined },
+      { CORE_TLS_SERVER_NAME: undefined },
+      { CORE_TLS_CLIENT_CERT_FILE: 'client.pem' },
+      { CORE_TLS_CLIENT_KEY_FILE: 'key.pem' },
+    ]) {
+      clearCoreEnvironment();
+      for (const [key, value] of Object.entries({ ...base, ...changes })) {
+        if (value !== undefined) process.env[key] = value;
+      }
+      assert.equal(getRuntimeCoreConfig(), undefined);
+    }
+
+    clearCoreEnvironment();
+    Object.assign(process.env, base, {
+      CORE_TLS_CLIENT_CERT_FILE: 'client.pem',
+      CORE_TLS_CLIENT_KEY_FILE: 'key.pem',
+    });
+    assert.equal(getRuntimeCoreConfig()?.tls?.rejectUnauthorized, true);
+  } finally {
+    clearCoreEnvironment();
+  }
+});
+
+test('composition with a trust repository does not enable runtime trust', async () => {
+  clearCoreEnvironment();
+  const stubCore = await startStubCore();
+  process.env.CORE_HTTP_ENDPOINT = `http://127.0.0.1:${stubCore.port}/api/v1/ejecutar`;
+  process.env.CORE_HTTP_VERSION = '1';
+  process.env.CORE_HTTP_TIMEOUT = '3000';
+  process.env.CORE_HTTP_ENVIRONMENT = 'test';
+  process.env.CORE_HTTP_ALLOW_INSECURE_LOOPBACK = 'true';
+  try {
+    const composition = await initializeRuntimeComposition();
+    assert.equal(composition.ready, false);
+    assert.equal(composition.gates.trust, false);
+  } finally {
+    await shutdownRuntimeComposition();
+    await stubCore.close();
+    clearCoreEnvironment();
+  }
+});
+
+test('HTTP stays degraded and rejects execute while consumer trust is unavailable', async () => {
   clearCoreEnvironment();
   await runtime.start({ port: TEST_PORT, host: '127.0.0.1' });
 
@@ -142,6 +198,12 @@ test('HTTP exposes liveness, readiness and execute through the composition gate'
     const execute = await request('POST', '/runtime/execute', {
       requestId: 'cert-request',
       consumerId: 'consumer-cert',
+      principalReference: 'principal-cert',
+      credentialReference: 'credential-cert',
+      integrationMetadata: {
+        integrationVersion: '1',
+        source: 'certification',
+      },
       initialContext: {
         identityId: 'identity-cert',
         tenantId: 'tenant-cert',
@@ -178,7 +240,7 @@ test('HTTP exposes liveness, readiness and execute through the composition gate'
   }
 });
 
-test('HTTP execute reaches RuntimeUniversalAdapter and CoreClient through the composition', async () => {
+test('HTTP execute fails closed before trust lookup when Core evidence is unavailable', async () => {
   clearCoreEnvironment();
   const stubCore = await startStubCore();
 
@@ -189,17 +251,50 @@ test('HTTP execute reaches RuntimeUniversalAdapter and CoreClient through the co
   process.env.CORE_HTTP_ENVIRONMENT = 'test';
   process.env.CORE_HTTP_ALLOW_INSECURE_LOOPBACK = 'true';
 
-  await runtime.start({ port: TEST_PORT, host: '127.0.0.1' });
-
+  const repositoryPrototype = Object.getPrototypeOf(createConsumerTrustRepository());
+  const originalLookup = repositoryPrototype.getConsumerByReference;
+  const references = [];
+  repositoryPrototype.getConsumerByReference = function (reference) {
+    references.push(reference);
+    return originalLookup.call(this, reference);
+  };
   try {
+    await runtime.start({ port: TEST_PORT, host: '127.0.0.1' });
     const ready = await request('GET', '/health/ready');
-    assert.equal(ready.status, 200);
-    assert.equal(ready.body.status, 'healthy');
+    assert.equal(ready.status, 503);
+    assert.equal(ready.body.status, 'degraded');
     assert.equal(ready.body.gates.coreEndpoint, true);
+    assert.equal(ready.body.gates.trust, false);
+
+    const invalidRequest = await request('POST', '/runtime/execute', {
+      requestId: 'invalid-request',
+      consumerId: 'fixture-consumer',
+      initialContext: {},
+      operation: {
+        kind: 'core-execution',
+        request: {
+          requestId: 'invalid-core-request',
+          consumerId: 'fixture-consumer',
+          timestamp: new Date().toISOString(),
+          payload: fixture.request,
+        },
+      },
+    });
+    assert.equal(invalidRequest.status, 400);
+    assert.equal(invalidRequest.body.status, 'invalid_request');
 
     const execute = await request('POST', '/runtime/execute', {
       requestId: 'e2e-request',
       consumerId: 'fixture-consumer',
+      principalReference: 'principal-fixture',
+      credentialReference: 'credential-fixture',
+      identityReference: 'identity-fixture',
+      contextReference: 'context-fixture',
+      integrationMetadata: {
+        integrationVersion: '1',
+        source: 'certification',
+        correlationReference: 'e2e-request',
+      },
       initialContext: {
         identityId: 'fixture-identity',
         tenantId: 'fixture-tenant',
@@ -217,14 +312,11 @@ test('HTTP execute reaches RuntimeUniversalAdapter and CoreClient through the co
       },
     });
 
-    assert.equal(execute.status, 200);
-    assert.equal(execute.body.status, 'ok');
-    assert.equal(execute.body.data.response.kind, 'core-execution');
-    assert.equal(
-      execute.body.data.response.execution.referencia_ejecucion,
-      fixture.result.referencia_ejecucion,
-    );
+    assert.equal(execute.status, 503);
+    assert.equal(execute.body.status, 'consumer_trust_unavailable');
+    assert.deepEqual(references, []);
   } finally {
+    repositoryPrototype.getConsumerByReference = originalLookup;
     await runtime.stop();
     await stubCore.close();
     clearCoreEnvironment();

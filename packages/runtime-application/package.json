@@ -17,7 +17,6 @@
   "dependencies": {
     "punto-cero-runtime-bridge": "workspace:^",
     "punto-cero-runtime-contracts": "workspace:^",
-    "punto-cero-runtime-infrastructure": "workspace:^",
     "punto-cero-runtime-services": "workspace:^"
   },
   "devDependencies": {

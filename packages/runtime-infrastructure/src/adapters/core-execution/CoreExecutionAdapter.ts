@@ -18,9 +18,16 @@ export class CoreExecutionInfrastructureError extends Error {
 }
 
 export class CoreExecutionAdapter implements CoreExecutionPort {
-  constructor(private readonly client: Pick<CoreClient, 'executeCore'>) {}
+  constructor(
+    private readonly client: Pick<CoreClient, 'executeCore'>,
+    private readonly consumeAdmission?: (request: ExecutionRequestWire) => boolean,
+  ) {}
 
   execute(request: ExecutionRequestWire): Promise<ExecutionResultWire> {
+    if (this.consumeAdmission === undefined || !this.consumeAdmission(request)) {
+      throw new Error('Core execution was not admitted')
+    }
+
     const executeCore = this.client.executeCore
     if (executeCore === undefined) {
       throw new CoreExecutionInfrastructureError()

@@ -1,7 +1,7 @@
 import {
   createRuntimeConsumerEntry,
+  consumeAdmittedCoreExecution,
   type ConsumerInitialContext,
-  type RuntimeContextAdmissionPort,
   type RuntimeApplicationOperation,
   type ConsumerIntegrationRequest,
 } from 'punto-cero-runtime-application';
@@ -11,7 +11,8 @@ import {
   type CoreClientConfig,
   type ExecutionRequestWire,
 } from 'punto-cero-core-client';
-import { CoreExecutionAdapter } from 'punto-cero-runtime-infrastructure';
+import { AdmissionService, CoreExecutionAdapter, createAuthorities, RuntimeEvidenceAdapter, UnavailableCoreEvidenceProvider } from 'punto-cero-runtime-infrastructure';
+import { UnavailableConsumerTrustValidator } from './adapters/UnavailableConsumerTrustValidator';
 import * as fs from 'node:fs';
 
 interface RuntimeSystemContext {
@@ -110,15 +111,7 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
 
   if (environment === 'test') {
     if (!allowInsecureLoopback) return undefined
-  } else if (environment === 'production') {
-    if (
-      !caFile
-      || !serverName
-      || (clientCertFile !== undefined) !== (clientKeyFile !== undefined)
-    ) {
-      return undefined
-    }
-  } else {
+  } else if (environment !== 'production') {
     return undefined
   }
 
@@ -145,25 +138,13 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
 
 export async function initializeRuntimeComposition(): Promise<RuntimeComposition> {
   const coreConfig = getRuntimeCoreConfig();
-  const productionTrustReady =
-    coreConfig?.environment === 'production'
-    && coreConfig.tls?.caFile !== undefined
-    && coreConfig.tls.serverName !== undefined
-    && (
-      (coreConfig.tls.clientCertFile === undefined
-        && coreConfig.tls.clientKeyFile === undefined)
-      || (
-        coreConfig.tls.clientCertFile !== undefined
-        && coreConfig.tls.clientKeyFile !== undefined
-      )
-    )
   const gates: RuntimeProductionGates = {
     consumerRegistry: false,
     workspaceAdmission: false,
     capabilityValidation: false,
     licenseValidation: false,
     authorization: false,
-    trust: productionTrustReady,
+    trust: false,
     coreEndpoint: coreConfig !== undefined,
   };
 
@@ -187,41 +168,19 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     license: {},
   };
 
-  const admission: RuntimeContextAdmissionPort<RuntimeSystemContext, unknown> = {
-    admitContext: async (request) => {
-      if (request.consumerId.trim().length === 0) {
-        return {
-          status: 'rejected',
-          reason: 'A consumer identity is required',
-          resolutions: [],
-        };
-      }
+  const admission = new AdmissionService<RuntimeSystemContext, unknown>(() => ({
+    systemContext: { identity: {}, organization: {}, workspace: {}, license: {} },
+  }));
 
-      return {
-        status: 'admitted',
-        contextEnvelope: {
-          systemContext: {
-            identity: request.initialContext.identityId
-              ? { identityId: request.initialContext.identityId }
-              : {},
-            organization: request.initialContext.tenantId
-              ? { tenantId: request.initialContext.tenantId }
-              : {},
-            workspace: request.initialContext.workspaceId
-              ? { workspaceId: request.initialContext.workspaceId }
-              : {},
-            license: request.initialContext.licenseId
-              ? { licenseId: request.initialContext.licenseId }
-              : {},
-          },
-        },
-        resolutions: [],
-      };
-    },
-  };
+  const evidenceProvider = new UnavailableCoreEvidenceProvider()
 
   const runtimeEntry = createRuntimeConsumerEntry<unknown, RuntimeSystemContext, unknown>(
     {
+      authorities: createAuthorities(),
+      evidence: {
+        provider: evidenceProvider,
+        adapter: new RuntimeEvidenceAdapter(),
+      },
       adapters: {
         consumerRegistry: {
           getConsumer: async (consumerId) => {
@@ -261,10 +220,11 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
             throw new Error(`License binding unavailable for ${licenseId}`);
           },
         },
-        coreExecution: new CoreExecutionAdapter(nextCoreClient),
+        coreExecution: new CoreExecutionAdapter(nextCoreClient, consumeAdmittedCoreExecution),
       },
     },
     admission,
+    new UnavailableConsumerTrustValidator(),
   );
 
   const consumerAdapter = {

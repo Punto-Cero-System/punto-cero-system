@@ -1,5 +1,10 @@
-import type { ContextEnvelope } from 'punto-cero-runtime-contracts'
+import type {
+  ConsumerIntegrationMetadata,
+  ContextEnvelope,
+  VerifiedConsumerPrincipal,
+} from 'punto-cero-runtime-contracts'
 import type { RuntimeApplicationOperation } from '../di/RuntimeApplicationDependencies'
+import type { AuthorityExecutionContext } from '../orchestration/AuthorityExecutionContext'
 
 export interface RuntimeContextInput {
   identityId?: string
@@ -15,6 +20,12 @@ export type RuntimeInitialContext = RuntimeContextInput
 export interface RuntimeContextAdmissionRequest {
   requestId: string
   consumerId: string
+  verifiedPrincipal?: VerifiedConsumerPrincipal
+  principalReference?: string
+  identityReference?: string
+  contextReference?: string
+  integrationMetadata?: ConsumerIntegrationMetadata
+  authorityExecutionContext?: AuthorityExecutionContext
   initialContext: RuntimeContextInput
   operation?: RuntimeApplicationOperation
 }
