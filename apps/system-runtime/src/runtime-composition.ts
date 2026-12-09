@@ -11,7 +11,19 @@ import {
   type CoreClientConfig,
   type ExecutionRequestWire,
 } from 'punto-cero-core-client';
-import { AdmissionService, CoreExecutionAdapter, createAuthorities, RuntimeEvidenceAdapter, UnavailableCoreEvidenceProvider } from 'punto-cero-runtime-infrastructure';
+import {
+  AdmissionService,
+  CoreExecutionAdapter,
+  createAuthorities,
+  InfrastructureConsumerRegistryAdapter,
+  RuntimeEvidenceAdapter,
+  UnavailableCoreEvidenceProvider,
+  readRuntimePostgresConfig,
+  RuntimePersistenceError,
+  type InfrastructureConsumerManifest,
+  type InfrastructureConsumerRegistryBinding,
+  type InfrastructureCapabilityResolverBinding,
+} from 'punto-cero-runtime-infrastructure';
 import { UnavailableConsumerTrustValidator } from './adapters/UnavailableConsumerTrustValidator';
 import * as fs from 'node:fs';
 
@@ -30,6 +42,7 @@ interface RuntimeProductionGates {
   authorization: boolean;
   trust: boolean;
   coreEndpoint: boolean;
+  persistence: boolean;
 }
 
 export interface RuntimeComposition {
@@ -41,6 +54,92 @@ export interface RuntimeComposition {
   coreClient: CoreClientImpl | undefined;
   ready: boolean;
   gates: RuntimeProductionGates;
+}
+
+class RuntimeInfrastructureConsumerRegistry
+implements InfrastructureConsumerRegistryBinding {
+  private readonly manifests = new Map<string, InfrastructureConsumerManifest>();
+
+  register(manifest: InfrastructureConsumerManifest): void {
+    this.manifests.set(manifest.id, {
+      ...manifest,
+      capabilities: manifest.capabilities
+        ? [...manifest.capabilities]
+        : undefined,
+    });
+  }
+
+  clear(): void {
+    this.manifests.clear();
+  }
+
+  get(id: string): InfrastructureConsumerManifest | undefined {
+    const manifest = this.manifests.get(id);
+    return manifest
+      ? {
+          ...manifest,
+          capabilities: manifest.capabilities
+            ? [...manifest.capabilities]
+            : undefined,
+        }
+      : undefined;
+  }
+
+  exists(id: string): boolean {
+    return this.manifests.has(id);
+  }
+
+  list(): InfrastructureConsumerManifest[] {
+    return Array.from(this.manifests.values(), (manifest) =>
+      this.get(manifest.id)!
+    );
+  }
+}
+
+class RuntimeInfrastructureCapabilityResolver
+implements InfrastructureCapabilityResolverBinding {
+  private readonly capabilities = new Set<string>();
+
+  register(capability: string): void {
+    if (capability.trim().length === 0) {
+      throw new TypeError('Capability must be a non-empty string');
+    }
+    this.capabilities.add(capability);
+  }
+
+  clear(): void {
+    this.capabilities.clear();
+  }
+
+  resolve(capability: string): {
+    allowed: boolean;
+    capability: string;
+    reason: string;
+  } {
+    if (this.capabilities.has(capability)) {
+      return { allowed: true, capability, reason: 'ALLOW' };
+    }
+    return { allowed: false, capability, reason: 'DENY' };
+  }
+}
+
+const infrastructureConsumerRegistry =
+  new RuntimeInfrastructureConsumerRegistry();
+const infrastructureCapabilityResolver =
+  new RuntimeInfrastructureCapabilityResolver();
+
+export function registerRuntimeInfrastructureConsumer(
+  manifest: InfrastructureConsumerManifest,
+): void {
+  infrastructureConsumerRegistry.register(manifest);
+  for (const capability of manifest.capabilities ?? []) {
+    infrastructureCapabilityResolver.register(capability);
+  }
+}
+
+export function clearRuntimeInfrastructureBindings(): void {
+  infrastructureConsumerRegistry.clear();
+  infrastructureCapabilityResolver.clear();
 }
 
 let composition: RuntimeComposition = {
@@ -55,8 +154,21 @@ let composition: RuntimeComposition = {
     authorization: false,
     trust: false,
     coreEndpoint: false,
+    persistence: false,
   },
 };
+
+function hasPersistenceConfig(): boolean {
+  try {
+    readRuntimePostgresConfig(process.env);
+    return true;
+  } catch (error) {
+    if (error instanceof RuntimePersistenceError && error.reason === 'invalid_configuration') {
+      return false;
+    }
+    return false;
+  }
+}
 
 function readPemFile(path: string | undefined, marker: string): boolean {
   if (path === undefined) return false
@@ -138,6 +250,7 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
 
 export async function initializeRuntimeComposition(): Promise<RuntimeComposition> {
   const coreConfig = getRuntimeCoreConfig();
+  const persistenceConfigured = hasPersistenceConfig();
   const gates: RuntimeProductionGates = {
     consumerRegistry: false,
     workspaceAdmission: false,
@@ -146,6 +259,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     authorization: false,
     trust: false,
     coreEndpoint: coreConfig !== undefined,
+    persistence: persistenceConfigured,
   };
 
   if (coreConfig === undefined) {
@@ -173,10 +287,18 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
   }));
 
   const evidenceProvider = new UnavailableCoreEvidenceProvider()
+  const infrastructureConsumerAdapter =
+    new InfrastructureConsumerRegistryAdapter(
+      infrastructureConsumerRegistry,
+    );
+  const infrastructureAuthorities = createAuthorities({
+    consumerRegistry: infrastructureConsumerRegistry,
+    capabilityResolver: infrastructureCapabilityResolver,
+  });
 
   const runtimeEntry = createRuntimeConsumerEntry<unknown, RuntimeSystemContext, unknown>(
     {
-      authorities: createAuthorities(),
+      authorities: infrastructureAuthorities,
       evidence: {
         provider: evidenceProvider,
         adapter: new RuntimeEvidenceAdapter(),
@@ -184,7 +306,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
       adapters: {
         consumerRegistry: {
           getConsumer: async (consumerId) => {
-            throw new Error(`Consumer Registry binding unavailable for ${consumerId}`);
+            return infrastructureConsumerAdapter.getConsumer(consumerId);
           },
         },
         workspace: {
@@ -203,7 +325,13 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
         },
         capability: {
           resolveCapability: async (capabilityId) => {
-            throw new Error(`Capability binding unavailable for ${capabilityId}`);
+            const resolution =
+              infrastructureCapabilityResolver.resolve(capabilityId);
+            return {
+              capabilityId,
+              enabled: resolution.allowed,
+              reason: resolution.reason,
+            };
           },
         },
         authorization: {
@@ -224,7 +352,9 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
       },
     },
     admission,
-    new UnavailableConsumerTrustValidator(),
+    new UnavailableConsumerTrustValidator(
+      infrastructureConsumerRegistry,
+    ),
   );
 
   const consumerAdapter = {
@@ -283,6 +413,7 @@ export async function shutdownRuntimeComposition(): Promise<void> {
       authorization: false,
       trust: false,
       coreEndpoint: false,
+      persistence: false,
     },
   };
 }

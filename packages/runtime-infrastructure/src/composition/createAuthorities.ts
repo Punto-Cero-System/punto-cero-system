@@ -7,22 +7,39 @@ import type { IdentityAuthority } from '../adapters/identity/IdentityAuthority'
 import { LicenseAuthority } from '../adapters/license/LicenseAuthority'
 import { LicenseService } from '../adapters/license/LicenseService'
 import { MemoryLicenseRepository } from '../adapters/license/MemoryLicenseRepository'
-import type { CapabilityAuthority } from '../adapters/capability/CapabilityAuthority'
 import type { WorkspaceAuthority } from '../adapters/workspace/WorkspaceAuthority'
 import { UnavailableIdentityAuthority } from '../adapters/authorities/UnavailableIdentityAuthority'
 import { UnavailableCapabilityAuthority } from '../adapters/authorities/UnavailableCapabilityAuthority'
 import { UnavailableWorkspaceAuthority } from '../adapters/authorities/UnavailableWorkspaceAuthority'
 import { createConsumerTrustRepository } from './createConsumerTrustRepository'
+import {
+  InfrastructureCapabilityAuthority,
+  InfrastructureConsumerTrustAuthority,
+  type InfrastructureCapabilityResolverBinding,
+  type InfrastructureConsumerRegistryBinding,
+} from '../adapters/authorities/InfrastructureAuthorityBindings'
 
-export function createAuthorities() {
+export interface InfrastructureAuthorityBindings {
+  consumerRegistry: InfrastructureConsumerRegistryBinding
+  capabilityResolver: InfrastructureCapabilityResolverBinding
+}
+
+export function createAuthorities(
+  infrastructure?: InfrastructureAuthorityBindings,
+) {
   const identity: Pick<IdentityAuthority, 'resolve'> = new UnavailableIdentityAuthority()
-  const capability: Pick<CapabilityAuthority, 'resolve'> = new UnavailableCapabilityAuthority()
+  const capability =
+    infrastructure
+      ? new InfrastructureCapabilityAuthority(infrastructure.capabilityResolver)
+      : new UnavailableCapabilityAuthority()
   const workspace: Pick<WorkspaceAuthority, 'resolve'> = new UnavailableWorkspaceAuthority()
 
   return {
-    consumerTrust: new ConsumerTrustAuthority(
-      new ConsumerTrustService(createConsumerTrustRepository()),
-    ),
+    consumerTrust: infrastructure
+      ? new InfrastructureConsumerTrustAuthority(infrastructure.consumerRegistry)
+      : new ConsumerTrustAuthority(
+          new ConsumerTrustService(createConsumerTrustRepository()),
+        ),
     session: new SessionAuthority(new SessionService(new MemorySessionRepository())),
     identity,
     license: new LicenseAuthority(new LicenseService(new MemoryLicenseRepository())),

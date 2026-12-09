@@ -184,8 +184,8 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
 
   if (method === 'GET' && url === '/health/ready') {
     const composition = getRuntimeComposition()
-    const statusCode = readyState === 'healthy' ? 200 : 503
-    sendJson(res, statusCode, {
+    const isReady = readyState !== 'unhealthy' && composition.universalAdapter !== undefined
+    sendJson(res, isReady ? 200 : 503, {
       status: readyState,
       gates: composition.gates,
     })
@@ -260,8 +260,8 @@ async function stop(): Promise<void> {
 export { start, stop, readyState }
 
 if (require.main === module) {
-  const port = parseInt(process.argv[2], 10) || 3456
-  start({ port })
+  const argPort = parseInt(process.argv[2], 10)
+  start({ port: Number.isNaN(argPort) ? undefined : argPort })
     .then(() => {
       process.on('SIGTERM', () => {
         void stop().then(() => process.exit(0)).catch(() => process.exit(1))

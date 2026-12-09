@@ -261,7 +261,7 @@ test('HTTP execute fails closed before trust lookup when Core evidence is unavai
   try {
     await runtime.start({ port: TEST_PORT, host: '127.0.0.1' });
     const ready = await request('GET', '/health/ready');
-    assert.equal(ready.status, 503);
+    assert.equal(ready.status, 200);
     assert.equal(ready.body.status, 'degraded');
     assert.equal(ready.body.gates.coreEndpoint, true);
     assert.equal(ready.body.gates.trust, false);
