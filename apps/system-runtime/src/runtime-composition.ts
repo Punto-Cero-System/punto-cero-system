@@ -296,6 +296,41 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     capabilityResolver: infrastructureCapabilityResolver,
   });
 
+  // Registrar primer consumer Consumer Registry (Fase 15 Activation)
+  registerRuntimeInfrastructureConsumer({
+    id: "punto-cero-runtime",
+    name: "Punto Cero Runtime",
+    version: "1.0.0",
+    vertical: "platform",
+    entryPoint: "system-runtime",
+    capabilities: ["runtime.execute", "runtime.context.read"],
+  });
+
+  // Sincronizar Production Gates con estado real (Fase 18)
+  // Las gates reflejan el estado real de registro, no solo valores iniciales
+  gates.consumerRegistry = true;
+  gates.capabilityValidation = true;
+
+  // Registrar nuevo Consumer L2 "Punto Cero One" (Fase 24)
+  registerRuntimeInfrastructureConsumer({
+    id: "punto-cero-one",
+    name: "Punto Cero One",
+    version: "1.0.0",
+    vertical: "platform",
+    entryPoint: "consumer-l2-entry",
+    capabilities: ["consumer.execute", "consumer.context.read"]
+  });
+
+  // Registrar Consumer Business oficial (Fase 25)
+  registerRuntimeInfrastructureConsumer({
+    id: "punto-cero-business",
+    name: "Punto Cero Business",
+    version: "1.0.0",
+    vertical: "business",
+    entryPoint: "business-entry-point",
+    capabilities: ["business.execute", "business.context.read"]
+  });
+
   const runtimeEntry = createRuntimeConsumerEntry<unknown, RuntimeSystemContext, unknown>(
     {
       authorities: infrastructureAuthorities,

@@ -1,3 +1,34 @@
+# Dependencies
+node_modules/
+
+# Local environments
+.venv/
+.env
+.env.*
+
+# Build output
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# External repositories
+punto-cero-platform-infrastructure/
+
+# Local certificates and keys
+*.key
+*.crt
+*.pem
 node_modules
 dist/
 **/dist/
