@@ -253,32 +253,4 @@ export class DefaultConsumerRegistry implements ConsumerRegistry {
       errors,
     };
   }
-    valid,
-      consumer: valid ? consumer : null,
-      errors,
-    };
-  }
-}
-      // System performs capability authorization decision but does not implement logic
-      const hasCapability = consumer.capabilities.some(cap => 
-        cap.includes('.') // Basic pattern check: domain.operation
-      );
-      if (!hasCapability && consumer.capabilities.length > 0) {
-        errors.push('Capabilities should follow domain.operation pattern (declarative only)');
-      }
-    }
-
-    const valid = errors.length === 0;
-
-    return {
-      valid,
-      consumer: valid ? consumer : null,
-      errors,
-      errors,
-    };
-  } 
-        valid
-        : { decision: 'denied' as const, reason: errors.join('. ') },
-    };
-  }
 }

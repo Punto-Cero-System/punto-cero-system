@@ -30,11 +30,52 @@ const CONSUMER_CAPABILITIES: Record<string, string[]> = {
     "legal.documents.read",
     "legal.documents.write",
   ],
+  "punto-cero-medical": [
+    "medical.execute",
+    "medical.context.read",
+    "medical.patients.read",
+    "medical.patients.write",
+    "medical.appointments.read",
+    "medical.appointments.write",
+  ],
   "punto-cero-business": [
     "business.execute",
     "business.context.read",
+    "business.clients.read",
+    "business.clients.write",
+    "business.orders.read",
+    "business.orders.write",
   ],
 };
+
+interface WorkspaceInfo {
+  workspaceId: string;
+  consumerId: string;
+  vertical: string;
+  capabilities: string[];
+  licenseId: string;
+  licenseActive: boolean;
+}
+
+function resolveWorkspaceForUser(identityId: string, profileType: string): WorkspaceInfo | null {
+  const verticalMap: Record<string, { consumerId: string; licenseId: string }> = {
+    legal: { consumerId: "punto-cero-legal", licenseId: "legal-enterprise-license" },
+    medical: { consumerId: "punto-cero-medical", licenseId: "medical-enterprise-license" },
+    business: { consumerId: "punto-cero-business", licenseId: "business-enterprise-license" },
+    admin: { consumerId: "punto-cero-legal", licenseId: "legal-enterprise-license" },
+  };
+  const mapping = verticalMap[profileType];
+  if (!mapping) return null;
+  const caps = CONSUMER_CAPABILITIES[mapping.consumerId] ?? [];
+  return {
+    workspaceId: `ws-${profileType}-${identityId}`,
+    consumerId: mapping.consumerId,
+    vertical: profileType === "admin" ? "legal" : profileType,
+    capabilities: caps,
+    licenseId: mapping.licenseId,
+    licenseActive: true,
+  };
+}
 
 function sendJson(
   res: http.ServerResponse,
@@ -204,6 +245,50 @@ function handleConsumerAssertion(
     .catch(() => sendJson(res, 400, { error: "invalid_request" }));
 }
 
+function handleWorkspaceResolve(req: http.IncomingMessage, res: http.ServerResponse): void {
+  const sessionToken = extractToken(req);
+  if (!sessionToken) {
+    sendJson(res, 401, { error: "no_token" });
+    return;
+  }
+  const identityId = validateSession(sessionToken);
+  if (!identityId) {
+    sendJson(res, 401, { error: "invalid_session" });
+    return;
+  }
+  const user = findUserById(identityId);
+  if (!user) {
+    sendJson(res, 404, { error: "identity_not_found" });
+    return;
+  }
+  const workspace = resolveWorkspaceForUser(identityId, user.profileType);
+  if (!workspace) {
+    sendJson(res, 404, { error: "no_workspace_for_profile" });
+    return;
+  }
+  sendJson(res, 200, {
+    workspace,
+    identity: {
+      identityId: user.identityId,
+      email: user.email,
+      name: user.name,
+      profileType: user.profileType,
+      role: user.role,
+    },
+  });
+}
+
+function handleConsumersList(_req: http.IncomingMessage, res: http.ServerResponse): void {
+  const consumers = Object.entries(CONSUMER_CAPABILITIES).map(([id, caps]) => ({
+    consumerId: id,
+    name: id.replace("punto-cero-", "Punto Cero ").replace(/(^|\s)\S/g, (c) => c.toUpperCase()),
+    vertical: id.replace("punto-cero-", ""),
+    capabilities: caps,
+    status: "active",
+  }));
+  sendJson(res, 200, { consumers });
+}
+
 async function startServer(): Promise<void> {
   const server = http.createServer((req, res) => {
     const url = req.url ?? "/";
@@ -239,6 +324,16 @@ async function startServer(): Promise<void> {
 
     if (method === "POST" && url === "/identity/consumer-assertion") {
       handleConsumerAssertion(req, res);
+      return;
+    }
+
+    if (method === "GET" && url === "/workspace/resolve") {
+      handleWorkspaceResolve(req, res);
+      return;
+    }
+
+    if (method === "GET" && url === "/consumers") {
+      handleConsumersList(req, res);
       return;
     }
 
