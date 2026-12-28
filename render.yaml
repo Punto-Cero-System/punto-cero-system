@@ -1,0 +1,10 @@
+repository: punto-cero-system
+rootDir: .
+
+buildCommand: pnpm install && pnpm --filter punto-cero-system-runtime build
+
+startCommand: node apps/system-runtime/dist/index.js
+
+environmentVariables:
+  PORT: 10000
+  RUNTIME_ASSERTION_SECRET: "<secret-management>"
