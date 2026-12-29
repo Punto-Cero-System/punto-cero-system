@@ -13,7 +13,7 @@ import {
   getRuntimeComposition,
 } from './runtime-composition'
 import * as http from 'http'
-import * as process from 'process'
+import process from 'node:process'
 
 interface SystemRuntimeConfig {
   port?: number

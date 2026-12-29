@@ -333,3 +333,21 @@ test('a registered consumer ID alone cannot establish trust', async () => {
   await assert.rejects(validator.validate({ credentialReference: 'punto-cero-runtime' }),
     { code: 'unavailable' });
 });
+
+test('CLI stays live and shuts down on SIGTERM', { timeout: 10000 }, async t => {
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  clearCoreEnvironment();
+  const child = spawn(process.execPath, [require.resolve('../dist/main.js'), '39157'], {
+    env: { ...process.env, RUNTIME_HOST: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
+  const exited = once(child, 'exit');
+  await Promise.race([once(child.stdout, 'data'), exited]);
+  const live = await fetch('http://127.0.0.1:39157/health/live');
+  assert.equal(live.status, 200);
+  assert.equal((await live.json()).status, 'ok');
+  child.kill('SIGTERM');
+  assert.deepEqual(await exited, [0, null]);
+});
