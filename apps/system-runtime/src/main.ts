@@ -11,6 +11,7 @@ import {
   initializeRuntimeComposition,
   shutdownRuntimeComposition,
   getRuntimeComposition,
+  refreshReadiness,
 } from './runtime-composition'
 import * as http from 'http'
 import process from 'node:process'
@@ -116,6 +117,16 @@ async function handleExecuteQuery(
     return
   }
 
+  // Test loopback exercises the full rejection pipeline. External traffic
+  // must pass the production checks before any operation is dispatched.
+  const localTest = process.env.CORE_HTTP_ENVIRONMENT === 'test'
+    && process.env.CORE_HTTP_ALLOW_INSECURE_LOOPBACK === 'true'
+    && req.socket.remoteAddress === '127.0.0.1'
+  if (!localTest && !(await refreshReadiness()).ready) {
+    sendJson(res, 503, { status: 'composition_not_ready' })
+    return
+  }
+
   const runtimeOperation: RuntimeApplicationOperation = {
     kind: 'core-execution',
     request: {
@@ -186,11 +197,10 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
   }
 
   if (method === 'GET' && url === '/health/ready') {
-    const composition = getRuntimeComposition()
-    const isReady = readyState !== 'unhealthy' && composition.universalAdapter !== undefined
-    sendJson(res, isReady ? 200 : 503, {
-      status: readyState,
-      gates: composition.gates,
+    void refreshReadiness().then(composition => {
+      const ready = readyState !== 'unhealthy' && composition.ready
+      if (readyState !== 'unhealthy') readyState = ready ? 'healthy' : 'degraded'
+      sendJson(res, ready ? 200 : 503, { status: readyState, gates: composition.gates })
     })
     return
   }

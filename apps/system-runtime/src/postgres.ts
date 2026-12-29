@@ -1,0 +1,68 @@
+import { randomUUID } from 'node:crypto'
+import {
+  PostgresRuntimePersistence, RuntimePersistencePortAdapter,
+  readRuntimePostgresConfig, type RuntimePostgresClient,
+} from 'punto-cero-runtime-infrastructure'
+
+interface Connection extends RuntimePostgresClient {
+  release(destroy?: boolean): void
+}
+interface Pool extends RuntimePostgresClient {
+  connect(): Promise<Connection>
+  end(): Promise<void>
+  on(event: 'error', handler: () => void): void
+}
+const { Pool } = require('pg') as { Pool: new (options: object) => Pool }
+
+export function openPersistence(env: NodeJS.ProcessEnv) {
+  const config = readRuntimePostgresConfig(env)
+  // URL options can override node-postgres TLS settings or load local files.
+  if ('connectionString' in config) {
+    const url = new URL(config.connectionString)
+    if (url.search || url.hash || !url.hostname || url.hostname.includes('%') || !url.username || url.pathname.length < 2) {
+      throw new Error('Invalid database URL')
+    }
+  }
+  const socket = 'host' in config && config.host.startsWith('/')
+  if (socket && env.CORE_HTTP_ENVIRONMENT !== 'test') throw new Error('Local socket requires test mode')
+  const pool = new Pool({
+    ...config, ssl: socket ? false : { rejectUnauthorized: true },
+    max: 4, connectionTimeoutMillis: 2000, statement_timeout: 2000, query_timeout: 3000,
+  })
+  pool.on('error', () => console.error('Runtime database connection lost'))
+  let pending: Promise<boolean> | undefined
+
+  async function check(): Promise<boolean> {
+    const client = await pool.connect()
+    let clean = false
+    try {
+      await client.query('BEGIN', [])
+      const repository = new PostgresRuntimePersistence(client)
+      const executionId = randomUUID()
+      const createdAt = new Date().toISOString()
+      await repository.createExecution({ executionId, createdAt, state: 'REQUEST_RECEIVED',
+        consumerReference: 'readiness', operationReference: 'readiness' })
+      await repository.recordTransition({ executionId, createdAt, transitionId: randomUUID(),
+        fromState: 'REQUEST_RECEIVED', toState: 'UNTRUSTED_CONTEXT_RECEIVED', transitionResult: 'accepted' })
+      await repository.recordAudit({ executionId, createdAt, auditId: randomUUID(), eventType: 'request_received' })
+      await repository.recordEvidenceReference({ executionId, createdAt, evidenceReferenceId: randomUUID(),
+        externalReference: executionId, providerReference: 'readiness', verificationStatus: 'unavailable' })
+      const result = await client.query(
+        "SELECT 1 FROM runtime.runtime_executions WHERE execution_id=$1 AND state='UNTRUSTED_CONTEXT_RECEIVED'",
+        [executionId])
+      await client.query('ROLLBACK', [])
+      clean = true
+      return result.rowCount === 1
+    } finally {
+      client.release(!clean)
+    }
+  }
+
+  return {
+    port: new RuntimePersistencePortAdapter(new PostgresRuntimePersistence(pool)),
+    verify() {
+      return pending ??= check().catch(() => false).finally(() => { pending = undefined })
+    },
+    close: () => pool.end(),
+  }
+}

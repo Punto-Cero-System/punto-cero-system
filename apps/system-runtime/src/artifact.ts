@@ -28,7 +28,10 @@ function digest(): string {
 }
 
 export function readArtifact() {
-  if (!existsSync(manifest)) return undefined
+  if (!existsSync(manifest)) {
+    if (process.env.RENDER_GIT_COMMIT) throw new Error('Missing Runtime artifact')
+    return undefined
+  }
   const { revision, sha256 } = JSON.parse(readFileSync(manifest, 'utf8'))
   if (!/^[a-f0-9]{40}$/.test(revision) || digest() !== sha256 ||
       (process.env.RENDER_GIT_COMMIT && revision !== process.env.RENDER_GIT_COMMIT)) {

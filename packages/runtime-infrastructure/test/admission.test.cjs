@@ -243,3 +243,21 @@ test('authority failure stops before admission and runtime; a complete pipeline 
     }
   }
 })
+
+test('admission denies mismatched session, entitlement, capability and workspace evidence', () => {
+  const policy = new AdmissionPolicy()
+  const conflicts = [
+    { session: { ...session, sessionReference: 'another-session' } },
+    { globalIdentityReference: 'another-principal' },
+    { license: { ...license, licenseId: 'another-license' } },
+    { capability: { ...capability, capabilityId: 'out-of-scope' } },
+    { authorization: { decision: 'denied', reason: 'tenant-mismatch' } },
+    { workspace: { resolved: false } },
+  ]
+  for (const conflict of conflicts) {
+    const authorityExecutionContext = { ...context, workspaceLaunchResolution: { ...workspaceLaunch, ...conflict } }
+    assert.equal(policy.evaluate({ ...admissionRequest, authorityExecutionContext }).status, 'rejected')
+  }
+  const expired = { ...context, licenseResolution: { ...license, active: false, state: 'expired' } }
+  assert.equal(policy.evaluate({ ...admissionRequest, authorityExecutionContext: expired }).status, 'rejected')
+})

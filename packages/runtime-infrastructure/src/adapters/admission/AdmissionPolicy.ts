@@ -31,6 +31,29 @@ export class AdmissionPolicy implements AdmissionPort {
       return { status: 'rejected', reason: 'Authority pipeline did not permit admission' }
     }
 
+    // Correlate existing determinations without deriving any new entitlement.
+    const launch = context.workspaceLaunchResolution
+    if (
+      context.globalIdentityResolution.consumerId !== request.consumerId
+      || launch.globalIdentityReference !== context.globalIdentityResolution.globalIdentityReference
+    ) {
+      return { status: 'rejected', reason: 'Authority identity is inconsistent with the admitted consumer' }
+    }
+    if (
+      launch.session?.valid !== true
+      || launch.session.sessionReference !== context.sessionValidation.sessionReference
+      || launch.session.principalReference !== context.sessionValidation.principalReference
+      || launch.license?.active !== true
+      || launch.license.licenseId !== context.licenseResolution.licenseId
+      || launch.license.state !== context.licenseResolution.state
+      || launch.capability?.enabled !== true
+      || !context.capabilityResolutions.some(item => item.capabilityId === launch.capability.capabilityId)
+      || launch.workspace?.resolved !== true
+      || launch.authorization?.decision !== 'allowed'
+    ) {
+      return { status: 'rejected', reason: 'Inconsistent authority evidence' }
+    }
+
     return { status: 'admitted' }
   }
 }

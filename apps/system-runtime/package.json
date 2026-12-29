@@ -15,6 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "pg": "8.23.1",
     "punto-cero-runtime-application": "workspace:^",
     "punto-cero-runtime-bridge": "workspace:^",
     "punto-cero-runtime-infrastructure": "workspace:^",

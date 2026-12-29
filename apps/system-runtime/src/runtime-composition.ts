@@ -1,3 +1,5 @@
+import { openPersistence } from './postgres';
+import { createRuntimeConsumerEntryWithPersistence } from 'punto-cero-runtime-application/dist/composition/createRuntimeConsumerEntry';
 import {
   createRuntimeConsumerEntry,
   consumeAdmittedCoreExecution,
@@ -18,8 +20,6 @@ import {
   InfrastructureConsumerRegistryAdapter,
   RuntimeEvidenceAdapter,
   UnavailableCoreEvidenceProvider,
-  readRuntimePostgresConfig,
-  RuntimePersistenceError,
   type InfrastructureConsumerManifest,
   type InfrastructureConsumerRegistryBinding,
   type InfrastructureCapabilityResolverBinding,
@@ -158,16 +158,22 @@ let composition: RuntimeComposition = {
   },
 };
 
-function hasPersistenceConfig(): boolean {
-  try {
-    readRuntimePostgresConfig(process.env);
-    return true;
-  } catch (error) {
-    if (error instanceof RuntimePersistenceError && error.reason === 'invalid_configuration') {
-      return false;
-    }
-    return false;
-  }
+let database: ReturnType<typeof openPersistence> | undefined;
+
+export function productionReady(gates: RuntimeProductionGates): boolean {
+  return gates.consumerRegistry && gates.workspaceAdmission && gates.capabilityValidation
+    && gates.licenseValidation && gates.authorization && gates.trust
+    && gates.coreEndpoint && gates.persistence;
+}
+
+export async function refreshReadiness(): Promise<RuntimeComposition> {
+  const current = composition;
+  current.gates.persistence = await database?.verify() ?? false;
+  current.ready = current === composition && current.universalAdapter !== undefined
+    && current.coreClient?.status === 'connected'
+    && process.env.CORE_HTTP_ENVIRONMENT === 'production'
+    && productionReady(current.gates);
+  return current;
 }
 
 function readPemFile(path: string | undefined, marker: string): boolean {
@@ -249,8 +255,13 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
 }
 
 export async function initializeRuntimeComposition(): Promise<RuntimeComposition> {
+  await shutdownRuntimeComposition();
   const coreConfig = getRuntimeCoreConfig();
-  const persistenceConfigured = hasPersistenceConfig();
+  try {
+    database = openPersistence(process.env);
+  } catch {
+    database = undefined;
+  }
   const gates: RuntimeProductionGates = {
     consumerRegistry: false,
     workspaceAdmission: false,
@@ -258,8 +269,8 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     licenseValidation: false,
     authorization: false,
     trust: false,
-    coreEndpoint: coreConfig !== undefined,
-    persistence: persistenceConfigured,
+    coreEndpoint: false,
+    persistence: await database?.verify() ?? false,
   };
 
   if (coreConfig === undefined) {
@@ -291,10 +302,8 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     new InfrastructureConsumerRegistryAdapter(
       infrastructureConsumerRegistry,
     );
-  const infrastructureAuthorities = createAuthorities({
-    consumerRegistry: infrastructureConsumerRegistry,
-    capabilityResolver: infrastructureCapabilityResolver,
-  });
+  // Registry membership cannot authenticate credentials or grant entitlements.
+  const infrastructureAuthorities = createAuthorities();
 
   // Registrar primer consumer Consumer Registry (Fase 15 Activation)
   registerRuntimeInfrastructureConsumer({
@@ -306,10 +315,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     capabilities: ["runtime.execute", "runtime.context.read"],
   });
 
-  // Sincronizar Production Gates con estado real (Fase 18)
-  // Las gates reflejan el estado real de registro, no solo valores iniciales
-  gates.consumerRegistry = true;
-  gates.capabilityValidation = true;
+  // Local manifests describe consumers but cannot certify production authorities.
 
   // Registrar nuevo Consumer L2 "Punto Cero One" (Fase 24)
   registerRuntimeInfrastructureConsumer({
@@ -331,7 +337,8 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     capabilities: ["business.execute", "business.context.read"]
   });
 
-  const runtimeEntry = createRuntimeConsumerEntry<unknown, RuntimeSystemContext, unknown>(
+  const createEntry = database ? createRuntimeConsumerEntryWithPersistence : createRuntimeConsumerEntry;
+  const runtimeEntry = createEntry<unknown, RuntimeSystemContext, unknown>(
     {
       authorities: infrastructureAuthorities,
       evidence: {
@@ -383,11 +390,14 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
             throw new Error(`License binding unavailable for ${licenseId}`);
           },
         },
-        coreExecution: new CoreExecutionAdapter(nextCoreClient, consumeAdmittedCoreExecution),
+        coreExecution: new CoreExecutionAdapter(nextCoreClient, request =>
+          composition.coreClient === nextCoreClient && composition.ready
+          && productionReady(composition.gates) && consumeAdmittedCoreExecution(request)),
       },
     },
     admission,
     new UnavailableConsumerTrustValidator(),
+    database?.port,
   );
 
   const consumerAdapter = {
@@ -414,10 +424,9 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     universalAdapter,
     coreClient: nextCoreClient,
     ready: false,
-    gates: {
-      ...gates,
-      coreEndpoint: true,
-    },
+    // CoreClient.initialize verifies liveness only. The official L1 host
+    // returns 503 for readiness until governed bootstrap is implemented.
+    gates,
   };
 
   return composition;
@@ -428,6 +437,8 @@ export function getRuntimeComposition(): RuntimeComposition {
 }
 
 export async function shutdownRuntimeComposition(): Promise<void> {
+  await database?.close();
+  database = undefined;
   if (composition.universalAdapter !== undefined) {
     composition.universalAdapter.shutdown();
   }
