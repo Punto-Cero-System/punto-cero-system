@@ -563,7 +563,15 @@ export class CoreHttpExecutionClient {
       }
 
       try {
-        return deserializeExecutionResult(response.text)
+        const result = deserializeExecutionResult(response.text)
+        if (this.endpoint.protocol === 'https:' && this.config.tls?.clientCertFile) {
+          const trace = response.headers['x-core-trace']
+          if (typeof trace !== 'string' || !trace || trace !== result.referencia_ejecucion ||
+              !result.constancias.length || result.constancias.some(item => item.evidencia?.referencia !== trace)) {
+            throw new CoreHttpContractError('Invalid Core trace', requestId)
+          }
+        }
+        return result
       } catch (error) {
         if (error instanceof CoreWireValidationError) {
           throw new CoreHttpContractError(

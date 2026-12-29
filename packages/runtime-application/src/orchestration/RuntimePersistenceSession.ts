@@ -96,6 +96,23 @@ export class RuntimePersistenceSession {
     } })
   }
 
+  async storeCoreReferences(result: import('../ports/CoreExecutionPort').ExecutionResultWire): Promise<void> {
+    if (this.phase !== 'active') throw new RuntimePersistenceUnavailableError('Inactive execution')
+    for (const item of result.constancias) {
+      const evidence = item.evidencia
+      if (!evidence || typeof evidence !== 'object' || !('identificador' in evidence)
+          || typeof evidence.identificador !== 'string' || !('referencia' in evidence)
+          || evidence.referencia !== result.referencia_ejecucion) {
+        throw new RuntimePersistenceUnavailableError('Inconsistent Core reference')
+      }
+      await this.record({ kind: 'evidence', record: {
+        evidenceReferenceId: randomUUID(), executionId: this.executionId,
+        externalReference: evidence.identificador, providerReference: result.referencia_ejecucion,
+        verificationStatus: 'unverified', createdAt: new Date().toISOString(),
+      } })
+    }
+  }
+
   async storeEvidence(result: Extract<EvidenceResult, { status: 'verified' }>): Promise<void> {
     await this.record({ kind: 'evidence', record: {
       evidenceReferenceId: randomUUID(),

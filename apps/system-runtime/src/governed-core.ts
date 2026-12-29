@@ -1,0 +1,83 @@
+import { request } from 'node:https'
+import { readFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
+import type { CoreClientConfig, ExecutionResultWire } from 'punto-cero-core-client'
+import { CoreBridgeClient } from 'punto-cero-runtime-infrastructure/dist/adapters/core-bridge/CoreBridgeClient'
+
+// Only the governed v1 listener shares execution, probes and private queries.
+export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
+  const endpoint = new URL(config.endpoint)
+  const bridge = new URL(bridgeUrl)
+  const tls = config.tls
+  if (config.coreVersion !== '1' || endpoint.protocol !== 'https:' ||
+      !['/', '/api/v1/ejecutar'].includes(endpoint.pathname) ||
+      bridge.href !== endpoint.origin + '/' || !tls?.caFile || !tls.serverName ||
+      !tls.clientCertFile || !tls.clientKeyFile || tls.rejectUnauthorized !== true) {
+    throw new Error('Invalid governed Core binding')
+  }
+  const options = {
+    ca: readFileSync(tls.caFile), cert: readFileSync(tls.clientCertFile),
+    key: readFileSync(tls.clientKeyFile), servername: tls.serverName,
+    rejectUnauthorized: true, agent: false as const,
+  }
+
+  function send(url: string, signal: AbortSignal, body?: string) {
+    const target = new URL(url)
+    if (target.origin !== endpoint.origin || target.username || target.password) {
+      throw new Error('Unexpected Core origin')
+    }
+    return new Promise<{ status: number, contentType: string, body: string }>((resolve, reject) => {
+      const req = request(target, {
+        ...options, signal, method: body === undefined ? 'GET' : 'POST',
+        headers: body === undefined ? {} : {
+          'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
+        },
+      }, res => {
+        const chunks: Buffer[] = []
+        let size = 0
+        res.on('error', reject)
+        res.on('data', (chunk: Buffer) => {
+          size += chunk.length
+          if (size > 65536) res.destroy(new Error('Core response too large'))
+          else chunks.push(chunk)
+        })
+        res.on('end', () => {
+          const trace = res.headers['x-core-trace']
+          if (!res.complete || (body !== undefined && res.statusCode === 200 &&
+              (typeof trace !== 'string' || !/^[a-f0-9-]{36}$/.test(trace)))) {
+            reject(new Error('Invalid Core response'))
+            return
+          }
+          resolve({ status: res.statusCode ?? 0, contentType: res.headers['content-type'] ?? '',
+            body: Buffer.concat(chunks).toString('utf8') })
+        })
+      })
+      req.on('error', reject)
+      req.end(body)
+    })
+  }
+
+  const queries = new CoreBridgeClient({ CORE_BRIDGE_URL: bridgeUrl }, {
+    post: (url, body, signal) => send(url, signal, body),
+  })
+  return {
+    queries,
+    async ready() {
+      try {
+        const response = await send(endpoint.origin + '/health/ready',
+          AbortSignal.timeout(Math.min(config.timeout, 5000)))
+        return response.status === 200 && response.contentType.split(';')[0] === 'application/json'
+          && JSON.parse(response.body)?.status === 'ready'
+      } catch { return false }
+    },
+    async verifyEvidence(result: ExecutionResultWire) {
+      if (!result.constancias.length) return false
+      for (const { evidencia } of result.constancias) {
+        if (!evidencia || evidencia.referencia !== result.referencia_ejecucion) return false
+        const lookup = await queries.getEvidence(evidencia.identificador)
+        if (lookup.status !== 'FOUND' || !isDeepStrictEqual(lookup.response.evidence, evidencia)) return false
+      }
+      return true
+    },
+  }
+}

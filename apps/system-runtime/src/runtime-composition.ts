@@ -1,3 +1,4 @@
+import { governedCore } from './governed-core';
 import { openPersistence } from './postgres';
 import { createRuntimeConsumerEntryWithPersistence } from 'punto-cero-runtime-application/dist/composition/createRuntimeConsumerEntry';
 import {
@@ -52,6 +53,7 @@ export interface RuntimeComposition {
     unknown
   > | undefined;
   coreClient: CoreClientImpl | undefined;
+  governed?: ReturnType<typeof governedCore>;
   ready: boolean;
   gates: RuntimeProductionGates;
 }
@@ -168,7 +170,11 @@ export function productionReady(gates: RuntimeProductionGates): boolean {
 
 export async function refreshReadiness(): Promise<RuntimeComposition> {
   const current = composition;
-  current.gates.persistence = await database?.verify() ?? false;
+  const [persistent, reachable] = await Promise.all([
+    database?.verify(), current.governed?.ready(),
+  ]);
+  current.gates.persistence = persistent === true;
+  current.gates.coreEndpoint = reachable === true && current.coreClient?.status === 'connected';
   current.ready = current === composition && current.universalAdapter !== undefined
     && current.coreClient?.status === 'connected'
     && process.env.CORE_HTTP_ENVIRONMENT === 'production'
@@ -212,7 +218,7 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
     return undefined;
   }
 
-  if (environment === 'production') {
+  if (environment === 'production' || environment === 'development') {
     if (!readPemFile(caFile, 'CERTIFICATE')) return undefined
     if (clientCertFile !== undefined && !readPemFile(clientCertFile, 'CERTIFICATE')) return undefined
     if (clientKeyFile !== undefined && !readPemFile(clientKeyFile, 'PRIVATE KEY')) return undefined
@@ -229,6 +235,9 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
 
   if (environment === 'test') {
     if (!allowInsecureLoopback) return undefined
+  } else if (environment === 'development') {
+    if (!/^https:\/\/127\.0\.0\.1:\d+(?:\/api\/v1\/ejecutar|\/)?$/.test(endpoint) || allowInsecureLoopback ||
+        !clientCertFile || !clientKeyFile || !serverName || !process.env.CORE_BRIDGE_URL) return undefined
   } else if (environment !== 'production') {
     return undefined
   }
@@ -242,7 +251,7 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
     allowInsecureLoopback,
     connectTimeout: timeout,
     responseTimeout: timeout,
-    tls: environment === 'production'
+    tls: environment !== 'test'
       ? {
           caFile,
           serverName,
@@ -283,6 +292,8 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     return composition;
   }
 
+  const governed = process.env.CORE_BRIDGE_URL
+    ? governedCore(coreConfig, process.env.CORE_BRIDGE_URL) : undefined;
   const nextCoreClient = new CoreClientImpl('system-runtime-l2');
   await nextCoreClient.initialize(coreConfig);
 
@@ -390,7 +401,14 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
             throw new Error(`License binding unavailable for ${licenseId}`);
           },
         },
-        coreExecution: new CoreExecutionAdapter(nextCoreClient, request =>
+        coreExecution: new CoreExecutionAdapter({
+          async executeCore(request) {
+            if (!governed) throw new Error('Governed Core unavailable');
+            const result = await nextCoreClient.executeCore(request);
+            if (!await governed.verifyEvidence(result)) throw new Error('Core evidence unavailable');
+            return result;
+          },
+        }, request =>
           composition.coreClient === nextCoreClient && composition.ready
           && productionReady(composition.gates) && consumeAdmittedCoreExecution(request)),
       },
@@ -424,12 +442,11 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     universalAdapter,
     coreClient: nextCoreClient,
     ready: false,
-    // CoreClient.initialize verifies liveness only. The official L1 host
-    // returns 503 for readiness until governed bootstrap is implemented.
+    governed,
     gates,
   };
 
-  return composition;
+  return refreshReadiness();
 }
 
 export function getRuntimeComposition(): RuntimeComposition {

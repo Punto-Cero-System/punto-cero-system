@@ -24,7 +24,7 @@ export function openPersistence(env: NodeJS.ProcessEnv) {
     }
   }
   const socket = 'host' in config && config.host.startsWith('/')
-  if (socket && env.CORE_HTTP_ENVIRONMENT !== 'test') throw new Error('Local socket requires test mode')
+  if (socket && env.CORE_HTTP_ENVIRONMENT !== 'test' && env.CORE_HTTP_ENVIRONMENT !== 'development') throw new Error('Local socket requires local mode')
   const pool = new Pool({
     ...config, ssl: socket ? false : { rejectUnauthorized: true },
     max: 4, connectionTimeoutMillis: 2000, statement_timeout: 2000, query_timeout: 3000,

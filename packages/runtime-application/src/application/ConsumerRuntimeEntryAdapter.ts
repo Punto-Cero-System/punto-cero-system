@@ -572,7 +572,11 @@ export class ConsumerRuntimeEntryAdapter<
     }
     admittedOperations.set(operation, { phase: 'application', state })
     try {
-      return await this.dispatcher.dispatch(executionRequest)
+      const result = await this.dispatcher.dispatch(executionRequest)
+      if ('kind' in result && result.kind === 'core-execution' && result.execution.constancias?.length) {
+        await persistence.storeCoreReferences(result.execution)
+      }
+      return result
     } finally {
       admittedOperations.delete(operation)
     }
