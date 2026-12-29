@@ -266,6 +266,10 @@ test('HTTP execute fails closed before trust lookup when Core evidence is unavai
     assert.equal(ready.body.gates.coreEndpoint, true);
     assert.equal(ready.body.gates.trust, false);
 
+    const oversized = await request('POST', '/runtime/execute', { data: 'x'.repeat(1024 * 1024) });
+    assert.equal(oversized.status, 413);
+    assert.equal(oversized.body.message, 'request_too_large');
+
     const invalidRequest = await request('POST', '/runtime/execute', {
       requestId: 'invalid-request',
       consumerId: 'fixture-consumer',
@@ -321,4 +325,11 @@ test('HTTP execute fails closed before trust lookup when Core evidence is unavai
     await stubCore.close();
     clearCoreEnvironment();
   }
+});
+
+test('a registered consumer ID alone cannot establish trust', async () => {
+  const { UnavailableConsumerTrustValidator } = require('../dist/adapters/UnavailableConsumerTrustValidator.js');
+  const validator = new UnavailableConsumerTrustValidator({ get: id => ({ id }) });
+  await assert.rejects(validator.validate({ credentialReference: 'punto-cero-runtime' }),
+    { code: 'unavailable' });
 });

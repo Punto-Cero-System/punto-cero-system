@@ -387,9 +387,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
       },
     },
     admission,
-    new UnavailableConsumerTrustValidator(
-      infrastructureConsumerRegistry,
-    ),
+    new UnavailableConsumerTrustValidator(),
   );
 
   const consumerAdapter = {

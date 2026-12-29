@@ -1,3 +1,4 @@
+import { readArtifact } from './artifact'
 import {
   isConsumerIntegrationRequest,
   ConsumerTrustValidationError,
@@ -19,6 +20,7 @@ interface SystemRuntimeConfig {
   host?: string
 }
 
+const artifact = readArtifact()
 let server: http.Server
 let readyState: 'healthy' | 'unhealthy' | 'degraded' = 'unhealthy'
 
@@ -44,12 +46,13 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
       size += chunk.length
       if (size > limit) {
         reject(new Error('request_too_large'))
-        req.destroy()
+        // Drain without retaining more data so the client receives HTTP 413.
         return
       }
       chunks.push(chunk)
     })
     req.on('end', () => {
+      if (size > limit) return
       try {
         const text = Buffer.concat(chunks).toString('utf8')
         if (text.length === 0) {
@@ -168,7 +171,7 @@ async function handleExecuteQuery(
 
     sendJson(res, 502, {
       status: 'core_execution_failed',
-      message: error instanceof Error ? error.message : 'Core execution failed',
+      message: 'Core execution failed',
     })
   }
 }
@@ -196,6 +199,7 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
     sendJson(res, 200, {
       service: 'punto-cero-system-runtime',
       version: '0.1.0',
+      artifact,
       environment: process.env.CORE_HTTP_ENVIRONMENT ?? 'unknown',
     })
     return
@@ -218,7 +222,7 @@ async function start(config: SystemRuntimeConfig): Promise<void> {
     readyState = 'unhealthy'
     console.error(
       'System Runtime L2 Core composition failed:',
-      error instanceof Error ? error.message : error,
+      error instanceof Error ? error.name : 'unknown',
     )
   }
 
