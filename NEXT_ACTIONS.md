@@ -31,7 +31,7 @@
 
 ## Criterios de cierre de CLINE-02
 
-- Baselines verificados y documentados (9 repos).
-- Clon oficial de Legal creado y clon histórico preservado.
-- Protocolo de agentes extendido a los 9 repositorios y publicado.
-- `reports/CLINE-02-FINAL-REPORT.md` publicado en `punto-cero-system` con SHAs remotos verificados.
+- Baselines verificados y documentados (9 repos). ✅
+- Clon oficial de Legal creado (`c:\Users\darwi\punto-cero-legal`) y clon histórico preservado. ✅
+- Protocolo de agentes extendido a los 9 repositorios y publicado en `development/cline-02-baseline` (SHAs remotos verificados). ✅
+- `reports/CLINE-02-FINAL-REPORT.md` publicado en `punto-cero-system` con SHAs remotos verificados. ✅

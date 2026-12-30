@@ -64,16 +64,32 @@ En los otros 8 repositorios (rama `development/cline-02-baseline`):
 
 ## 8. Commits y enlaces oficiales
 
-(Se completa tras la verificación remota de cada push.)
+Todos los commits verificados en remoto (coincidencia SHA local == SHA remoto, exit verificada con `git ls-remote`):
+
+| Repositorio | Commit | Enlace de la rama |
+|-------------|--------|-------------------|
+| punto-cero-system | `6123c3da` | https://github.com/Punto-Cero-System/punto-cero-system/tree/development/cline-02-baseline |
+| punto-cero-system-core | `b31d2dd3` | https://github.com/Punto-Cero-System/punto-cero-system-core/tree/development/cline-02-baseline |
+| punto-cero-platform-infrastructure | `e90b8ef1` | https://github.com/Punto-Cero-System/punto-cero-platform-infrastructure/tree/development/cline-02-baseline |
+| punto-cero-governance | `1a99a457` | https://github.com/Punto-Cero-System/punto-cero-governance/tree/development/cline-02-baseline |
+| punto-cero-system-ai | `3579f77d` | https://github.com/Punto-Cero-System/punto-cero-system-ai/tree/development/cline-02-baseline |
+| punto-cero-one | `b15ec9dc` | https://github.com/Punto-Cero-System/punto-cero-one/tree/development/cline-02-baseline |
+| punto-cero-legal | `86818e75` | https://github.com/Punto-Cero-System/punto-cero-legal/tree/development/cline-02-baseline |
+| punto-cero-medical | `83d98ea0` | https://github.com/Punto-Cero-System/punto-cero-medical/tree/development/cline-02-baseline |
+| punto-cero-business | `0ab424fc` | https://github.com/Punto-Cero-System/punto-cero-business/tree/development/cline-02-baseline |
 
 ## 9. Permisos de escritura verificados por repositorio
 
-(Se completa tras la verificación remota de cada push.)
+- Push exitoso + SHA remoto coincidente en **9/9** repositorios: system, core, infrastructure, governance, ai, one, legal, medical, business. Escritura **verificada por ejecución real** en todos.
 
 ## 10. Resultados de CI
 
-- B1-CLOSURE-03 acreditado: Runtime CI #52 success (system), Core CI #49, Governance CI, One CI, infra CI, business regression — según el informe oficial.
-- CLINE-02: los cambios son de contexto/AGENTS (documentación); se consultará GitHub Actions por repositorio tras el push. Governance: lectura en Actions sigue bloqueada (no se ejecutará CI para ese repo).
+- Publicación CLINE-02: ramas `development/cline-02-baseline` con solo cambios de contexto/AGENTS.
+- `punto-cero-system` (público): 0 workflow runs para la rama (API verificada).
+- `punto-cero-one` (público): 0 workflow runs para la rama (API verificada).
+- Repos privados (core, infrastructure, governance, ai, legal, medical, business): el estado de Actions requiere acceso autenticado; consultable por el propietario. Governance mantiene la lectura bloqueada en Actions (B1-CLOSURE-03).
+- CI acreditada B1-CLOSURE-03 conservada: Runtime CI #52 success en `development/runtime-04-chatgpt` (c8ea7fca), entre otras.
+
 
 ## 11. Bloqueos pendientes
 
