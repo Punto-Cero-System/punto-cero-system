@@ -31,16 +31,16 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
     return new Promise<{ status: number, contentType: string, body: string }>((resolve, reject) => {
       const req = request(target, {
         ...options, signal, method: body === undefined && !identityHeaders ? 'GET' : 'POST',
-        headers: identityHeaders ?? (body === undefined ? {} : {
+        headers: { ...(body === undefined ? {} : {
           'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
-        }),
+        }), ...identityHeaders },
       }, res => {
         const chunks: Buffer[] = []
         let size = 0
         res.on('error', reject)
         res.on('data', (chunk: Buffer) => {
           size += chunk.length
-          if (size > (identityHeaders ? 8192 : 65536)) res.destroy(new Error('Core response too large'))
+          if (size > (body === undefined && identityHeaders ? 8192 : 65536)) res.destroy(new Error('Core response too large'))
           else chunks.push(chunk)
         })
         res.on('end', () => {
@@ -64,6 +64,16 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
   })
   return {
     queries,
+    sessionQueries(authorization: string, requestId: string) {
+      if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization) ||
+          authorization.length > 8199 || !/^[\x21-\x7e]{1,128}$/.test(requestId)) {
+        throw new Error('Invalid session binding')
+      }
+      const headers = Object.freeze({ Authorization: authorization, 'X-Request-ID': requestId })
+      return new CoreBridgeClient({ CORE_BRIDGE_URL: bridgeUrl }, {
+        post: (url, body, signal) => send(url, signal, body, headers),
+      })
+    },
     canonicalIdentity: new CoreCanonicalIdentityResolver(bridgeUrl, {
       post: (url, headers, signal) => send(url, signal, undefined, headers),
     }),
