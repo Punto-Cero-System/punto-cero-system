@@ -1,0 +1,24 @@
+name: B1 Runtime container build
+on:
+  push:
+    branches: [development/b1-closure-03-chatgpt]
+    paths: ['.github/workflows/b1-runtime-container.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 39885a140ed078cf5a8dc024f1545e9ad6556b8b
+          persist-credentials: false
+      - name: Build pinned Runtime source
+        run: docker build -f apps/system-runtime/Dockerfile -t b1-runtime:ci .
+      - name: Verify image user and entrypoint artifact
+        run: |
+          test "$(docker image inspect b1-runtime:ci --format '{{.Config.User}}')" = node
+          docker run --rm --network none --entrypoint sh b1-runtime:ci -ec 'test "$(id -u)" != 0; test -f apps/system-runtime/dist/main.js; node --version'
+          docker image inspect b1-runtime:ci --format '{{.Id}}'
