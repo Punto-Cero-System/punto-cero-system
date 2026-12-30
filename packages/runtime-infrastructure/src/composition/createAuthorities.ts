@@ -3,6 +3,8 @@ import { ConsumerTrustService } from '../adapters/consumer-trust/ConsumerTrustSe
 import { SessionAuthority } from '../adapters/session/SessionAuthority'
 import { SessionService } from '../adapters/session/SessionService'
 import { MemorySessionRepository } from '../adapters/session/MemorySessionRepository'
+import type { SessionRepository } from '../adapters/session/SessionRepository'
+import type { SessionVerifier, SessionEvidenceProvider } from '../adapters/session/SessionValidation'
 import type { IdentityAuthority } from '../adapters/identity/IdentityAuthority'
 import { LicenseAuthority } from '../adapters/license/LicenseAuthority'
 import { LicenseService } from '../adapters/license/LicenseService'
@@ -24,8 +26,15 @@ export interface InfrastructureAuthorityBindings {
   capabilityResolver: InfrastructureCapabilityResolverBinding
 }
 
+export interface SessionAuthorityBindings {
+  repository: SessionRepository
+  verifier: SessionVerifier
+  evidenceProvider: SessionEvidenceProvider
+}
+
 export function createAuthorities(
   infrastructure?: InfrastructureAuthorityBindings,
+  session?: SessionAuthorityBindings,
 ) {
   const identity: Pick<IdentityAuthority, 'resolve'> = new UnavailableIdentityAuthority()
   const capability =
@@ -40,7 +49,9 @@ export function createAuthorities(
       : new ConsumerTrustAuthority(
           new ConsumerTrustService(createConsumerTrustRepository()),
         ),
-    session: new SessionAuthority(new SessionService(new MemorySessionRepository())),
+    session: new SessionAuthority(session
+      ? new SessionService(session.repository, session.verifier, session.evidenceProvider)
+      : new SessionService(new MemorySessionRepository())),
     identity,
     license: new LicenseAuthority(new LicenseService(new MemoryLicenseRepository())),
     capability,
