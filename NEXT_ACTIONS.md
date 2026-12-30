@@ -27,4 +27,5 @@
 
 ## Criterios de cierre
 
-- CLINE-00 se considerará cerrado cuando: el commit esté publicado en `chore/agent-protocol-cline00`, el SHA remoto coincida, y el informe final esté registrado en `reports/CLINE-00-EXECUTION-REPORT.md`.
+- CLINE-00 quedó cerrado el 2026-12-30: commit publicado en `chore/agent-protocol-cline00` (`f7f23b5`), SHA remoto verificado, informe registrado en `reports/CLINE-00-EXECUTION-REPORT.md` (dictamen PASS).
+- Pendientes derivados de CLINE-00: puntos 1, 2, 4, 5 y 6 de la lista de acciones inmediatas.

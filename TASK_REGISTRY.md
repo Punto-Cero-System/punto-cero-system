@@ -4,7 +4,7 @@ Registro de tareas ejecutadas por agentes. Cada tarea registra: ID, objetivo, re
 
 | ID | Objetivo | Repositorios | Rama | SHA inicial → final | Estado | Dictamen |
 |----|----------|--------------|------|---------------------|--------|----------|
-| CLINE-00 | Auditoría de los 9 repos, verificación de conectividad, establecimiento del protocolo permanente de agentes y publicación de configuración autorizada | punto-cero-system (+ auditoría de los 9) | `chore/agent-protocol-cline00` | `f89ea4da` → (pendiente push) | EN CURSO | — |
+| CLINE-00 | Auditoría de los 9 repos, verificación de conectividad, establecimiento del protocolo permanente de agentes y publicación de configuración autorizada | punto-cero-system (+ auditoría de los 9) | `chore/agent-protocol-cline00` | `f89ea4da` → `f7f23b5` | COMPLETADA | PASS |
 
 ## Reglas de uso
 

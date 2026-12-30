@@ -8,6 +8,8 @@
 | # | Repositorio | Remote origin | Rama local | SHA local | SHA remoto (rama local) | Estado |
 |---|-------------|---------------|------------|-----------|------------------------|--------|
 | 1 | punto-cero-system | ✅ `Punto-Cero-System/punto-cero-system.git` | `sync/system-2026-12-28` | `f89ea4da` | `f89ea4da` | Cambios pendientes (artefactos build) |
+
+Rama de trabajo publicada (CLINE-00): `chore/agent-protocol-cline00` → SHA `f7f23b5` (verificado en remoto el 2026-12-30).
 | 2 | punto-cero-system-core | ✅ correcto | `sync/system-core-2026-12-28` | `a8792d78` | `a8792d78` | `.vscode/` sin trackear |
 | 3 | punto-cero-platform-infrastructure | ✅ correcto | `sync/infrastructure-2026-12-28` | `0988ec19` | `0988ec19` | Limpio |
 | 4 | punto-cero-governance | ✅ correcto | `sync/governance-2026-12-28` | `04c3cd34` | `04c3cd34` | Limpio |
