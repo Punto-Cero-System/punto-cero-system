@@ -31,3 +31,21 @@ export function readOneVerifierCredential(env: NodeJS.ProcessEnv): string | unde
   }
   return value && /^[\x21-\x7e]{32,}$/.test(value) ? value : undefined
 }
+
+export async function verifierReady(origin: string, credential: string): Promise<boolean> {
+  try {
+    const url = new URL(origin)
+    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' ||
+        url.search || url.hash) return false
+    const response = await fetch(new URL('/api/auth/internal/session/ready', url), {
+      headers: { 'X-Runtime-Verifier-Credential': credential, Connection: 'close' },
+      redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2500),
+    })
+    if (response.status !== 200 || response.headers.get('content-type')?.split(';')[0] !== 'application/json' ||
+        !/^[1-9][0-9]{0,2}$/.test(response.headers.get('content-length') ?? '')) {
+      await response.body?.cancel()
+      return false
+    }
+    return (await response.json() as {status?: unknown}).status === 'ready'
+  } catch { return false }
+}

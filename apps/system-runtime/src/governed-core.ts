@@ -9,6 +9,9 @@ import { CoreCanonicalIdentityResolver } from 'punto-cero-runtime-infrastructure
 
 export interface CoreAdmissionReceipt {
   readonly status: 'admitted'
+  readonly tenantReference: string
+  readonly issuedAt: string
+  readonly expiresAt: string
   readonly admissionReference: string
   readonly policyReference: string
   readonly requestId: string
@@ -84,14 +87,15 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
   const queries = new CoreBridgeClient({ CORE_BRIDGE_URL: bridgeUrl }, {
     post: (url, body, signal) => send(url, signal, body),
   })
-  function sessionQueries(authorization: string, requestId: string) {
+  function sessionQueries(authorization: string, requestId: string, privateWorkspace = config.environment === "production") {
       if (typeof authorization !== 'string' || typeof requestId !== 'string' || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization) ||
           authorization.length > 8199 || !/^[\x21-\x7e]{1,128}$/.test(requestId)) {
         throw new Error('Invalid session binding')
       }
       const headers = Object.freeze({ Authorization: authorization, 'X-Request-ID': requestId })
       return new CoreBridgeClient({ CORE_BRIDGE_URL: bridgeUrl }, {
-        post: (url, body, signal) => send(url, signal, body, headers),
+        post: (url, body, signal) => send(privateWorkspace
+          ? url.replace(/\/workspace\/resolve$/, '/workspace/query') : url, signal, body, headers),
       })
   }
   return {
@@ -121,7 +125,8 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
         const receipt=JSON.parse(response.body) as CoreAdmissionReceipt
         if (receipt.status!=='admitted' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(receipt.admissionReference) ||
             ![receipt.policyReference,receipt.organizationReference,receipt.workspaceReference,receipt.licenseReference,
-              receipt.sessionReference].every(ref) ||
+              receipt.sessionReference,receipt.tenantReference].every(ref) ||
+            !(Date.parse(receipt.expiresAt)>Date.now()) || !(Date.parse(receipt.issuedAt)<=Date.now()+5000) ||
             receipt.requestId!==session.requestId || receipt.principalReference!==request.referencia_identidad ||
             receipt.consumerId!==request.referencia_consumidor || receipt.capabilityReference!==request.capacidad ||
             receipt.credentialReference!==envelope.credentialReference || receipt.nonce!==proof.nonce ||
@@ -135,7 +140,7 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
         const response = await send(endpoint.origin + '/health/ready',
           AbortSignal.timeout(Math.min(config.timeout, 5000)))
         return response.status === 200 && response.contentType.split(';')[0] === 'application/json'
-          && JSON.parse(response.body)?.status === 'ready'
+          && validReadiness(JSON.parse(response.body), config.environment === 'production')
       } catch { return false }
     },
     async verifyEvidence(result: ExecutionResultWire, authorization: string, requestId: string) {
@@ -155,4 +160,14 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
       } catch { return false }
     },
   }
+}
+
+export const requiredAuthorities = ['identity','authentication','session','organization','tenant','workspace',
+  'capability','license','entitlement','authorization','consumer_registry','consumer_trust','evidence'] as const
+
+export function validReadiness(report: {status?: string, contract?: string, authorities?: unknown}, strict: boolean) {
+  const names = report?.authorities
+  return report?.status === 'ready' && (!strict || (report.contract === 'governed-admission/v1'
+    && Array.isArray(names) && names.length === requiredAuthorities.length
+    && requiredAuthorities.every(name => names.includes(name))))
 }

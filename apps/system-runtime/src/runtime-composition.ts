@@ -1,6 +1,7 @@
+import { governedAuthorities, governedEvidence, currentAdmission } from './governed-authorities';
 import type { ConsumerProofAuthority } from './consumer-proof';
 import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator } from './consumer-proof-context';
-import { createOneSessionResolution, readOneVerifierCredential } from './one-session-resolution';
+import { createOneSessionResolution, verifierReady, readOneVerifierCredential } from './one-session-resolution';
 import { requireCoreConsumerProof } from './consumer-proof-context';
 import { requireExecutionSession } from './execution-session';
 import { governedCore } from './governed-core';
@@ -60,6 +61,7 @@ export interface RuntimeComposition {
   coreClient: CoreClientImpl | undefined;
   governed?: ReturnType<typeof governedCore>;
   resolveOneSession?: ReturnType<typeof createOneSessionResolution>;
+  verifierReady?: () => Promise<boolean>;
   consumerProofAuthority?: ConsumerProofAuthority;
   ready: boolean;
   gates: RuntimeProductionGates;
@@ -177,11 +179,20 @@ export function productionReady(gates: RuntimeProductionGates): boolean {
 
 export async function refreshReadiness(): Promise<RuntimeComposition> {
   const current = composition;
-  const [persistent, reachable] = await Promise.all([
-    database?.verify(), current.governed?.ready(),
+  const [persistent, reachable, sessions] = await Promise.all([
+    database?.verify(), current.governed?.ready(), current.verifierReady?.(),
   ]);
   current.gates.persistence = persistent === true;
   current.gates.coreEndpoint = reachable === true && current.coreClient?.status === 'connected';
+  if (process.env.CORE_HTTP_ENVIRONMENT === 'production') {
+    const available = sessions === true && current.gates.coreEndpoint && !!current.resolveOneSession && !!current.consumerProofAuthority
+    current.gates.consumerRegistry = available && current.gates.persistence
+    current.gates.trust = current.gates.consumerRegistry
+    current.gates.workspaceAdmission = available
+    current.gates.capabilityValidation = available
+    current.gates.licenseValidation = available
+    current.gates.authorization = available
+  }
   current.ready = current === composition && current.universalAdapter !== undefined
     && current.coreClient?.status === 'connected'
     && process.env.CORE_HTTP_ENVIRONMENT === 'production'
@@ -329,9 +340,14 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     license: {},
   };
 
-  const admission = new AdmissionService<RuntimeSystemContext, unknown>(() => ({
-    systemContext: { identity: {}, organization: {}, workspace: {}, license: {} },
-  }));
+  const useGovernedAuthorities = coreConfig.environment === 'production' || !!database?.consumerProofAuthority;
+  const admission = new AdmissionService<RuntimeSystemContext, unknown>(() => {
+    if (!useGovernedAuthorities) return { systemContext };
+    const r = currentAdmission();
+    return { systemContext: {identity: r.principalReference,
+      organization: { id: r.organizationReference, tenant: r.tenantReference },
+      workspace: r.workspaceReference, license: r.licenseReference} };
+  });
 
   const evidenceProvider = new UnavailableCoreEvidenceProvider()
   const infrastructureConsumerAdapter =
@@ -380,23 +396,28 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
   const createEntry = database ? createRuntimeConsumerEntryWithPersistence : createRuntimeConsumerEntry;
   const runtimeEntry = createEntry<unknown, RuntimeSystemContext, unknown>(
     {
-      authorities,
-      evidence: {
+      authorities: useGovernedAuthorities ? governedAuthorities : authorities,
+      evidence: useGovernedAuthorities ? governedEvidence : {
         provider: evidenceProvider,
         adapter: new RuntimeEvidenceAdapter(),
       },
       adapters: {
         consumerRegistry: {
           getConsumer: async (consumerId) => {
-            return infrastructureConsumerAdapter.getConsumer(consumerId);
+            if (!useGovernedAuthorities) return infrastructureConsumerAdapter.getConsumer(consumerId);
+            if (consumerId !== currentAdmission().consumerId) throw new Error('Consumer mismatch');
+            return {consumerId, status: 'active', resolved: true};
           },
         },
         workspace: {
           resolveWorkspace: async (workspaceId) => {
-            throw new Error(`Workspace binding unavailable for ${workspaceId}`);
+            if (currentAdmission().workspaceReference !== workspaceId) throw new Error('Workspace mismatch');
+            return { workspaceId, resolved: true };
           },
           getWorkspaceContext: async (workspaceId) => {
-            throw new Error(`Workspace binding unavailable for ${workspaceId}`);
+            const r = currentAdmission();
+            if (r.workspaceReference !== workspaceId) throw new Error('Workspace mismatch');
+            return { workspaceId, organizationId: r.organizationReference, tenantId: r.tenantReference };
           },
         },
         provisioning: {
@@ -407,6 +428,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
         },
         capability: {
           resolveCapability: async (capabilityId) => {
+            if (useGovernedAuthorities) return {capabilityId, enabled: currentAdmission().capabilityReference === capabilityId};
             const resolution =
               infrastructureCapabilityResolver.resolve(capabilityId);
             return {
@@ -417,17 +439,22 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
           },
         },
         authorization: {
-          evaluate: async () => ({
-            decision: 'denied',
-            reason: 'Authorization binding is governed outside this composition',
-          }),
+          evaluate: async ({context, capability, resource}) => {
+            const r = currentAdmission();
+            if (context.contextId !== r.admissionReference || context.identityId !== r.principalReference ||
+                context.tenantId !== r.tenantReference || context.consumerId !== r.consumerId ||
+                context.workspaceId !== r.workspaceReference || capability !== r.capabilityReference ||
+                resource !== r.policyReference) return {decision: 'denied', reason: 'Admission scope mismatch'};
+            return {decision: 'allowed', reason: r.policyReference};
+          },
         },
         context: {
           getContextEnvelope: () => ({ systemContext }),
         },
         license: {
           getLicense: async (licenseId) => {
-            throw new Error(`License binding unavailable for ${licenseId}`);
+            if (currentAdmission().licenseReference !== licenseId) throw new Error('License mismatch');
+            return {licenseId, active: true, state: 'active'};
           },
         },
         coreExecution: new CoreExecutionAdapter({
@@ -470,6 +497,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
 
   await universalAdapter.initialize();
   const verifierCredential = readOneVerifierCredential(process.env);
+  const origin = process.env.ONE_SESSION_VERIFIER_ORIGIN;
 
   composition = {
     universalAdapter,
@@ -477,7 +505,10 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     ready: false,
     governed,
     consumerProofAuthority,
+    verifierReady: coreConfig.environment === "production" && origin && verifierCredential
+      ? () => verifierReady(origin, verifierCredential) : undefined,
     resolveOneSession: governed && process.env.ONE_SESSION_VERIFIER_ORIGIN &&
+      /^https:\/\/[^/?#@\s]+\/?$/.test(process.env.ONE_SESSION_VERIFIER_ORIGIN) &&
       verifierCredential
       ? createOneSessionResolution(process.env.ONE_SESSION_VERIFIER_ORIGIN,
           verifierCredential, governed.canonicalIdentity)

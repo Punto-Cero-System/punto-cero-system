@@ -37,7 +37,7 @@ jobs:
         run: pnpm --filter punto-cero-runtime-infrastructure test
 
       - name: Verify Runtime certification and readiness
-        run: node --test apps/system-runtime/test/certification.test.cjs apps/system-runtime/test/readiness.test.cjs
+        run: node --test apps/system-runtime/test/certification.test.cjs apps/system-runtime/test/readiness.test.cjs apps/system-runtime/test/governed-authorities.test.cjs
 
       - name: Run identity diagnostic HTTP regression
         run: node --test apps/system-runtime/test/identity-resolution.test.cjs

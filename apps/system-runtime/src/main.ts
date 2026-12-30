@@ -1,3 +1,8 @@
+import { createServer as createHttpsServer } from 'node:https'
+import { readFileSync } from 'node:fs'
+import { withinAdmission } from './governed-authorities'
+import { currentSessionReference, requireExecutionSession } from './execution-session'
+import { requireCoreConsumerProof } from './consumer-proof-context'
 import { readConsumerProofHeaders, sha256 } from './consumer-proof'
 import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator, withVerifiedConsumerProof } from './consumer-proof-context'
 import { withVerifiedExecutionSession } from './execution-session'
@@ -211,7 +216,19 @@ async function handleExecuteQuery(
           ...proof, authorization: auth[0], requestId, consumerId,
           credentialReference: integrationRequest.credentialReference, bodyDigest,
         }, async () => {
-          if (!proofDiagnostic) return dispatch()
+          if (!proofDiagnostic) {
+            const request = runtimeOperation.request.payload
+            const session = requireExecutionSession(request)
+            const receipt = await composition.governed?.admitProof(request, session, requireCoreConsumerProof(request, session))
+            if (!receipt || receipt.sessionReference !== currentSessionReference() ||
+                composition !== getRuntimeComposition() || !composition.ready) return undefined
+            return withinAdmission(receipt, () => adapter.execute({
+              ...integrationRequest, principalReference: receipt.sessionReference,
+              identityReference: receipt.principalReference,
+              initialContext: { workspaceId: receipt.workspaceReference, licenseId: receipt.licenseReference,
+                requestedCapabilityIds: [receipt.capabilityReference] },
+            }))
+          }
           const lookup = { requestId, credentialReference: integrationRequest.credentialReference }
           const resolution = await new RequestConsumerTrustAuthority().validate(lookup)
           const principal = await new RequestConsumerTrustValidator().validate(lookup)
@@ -242,6 +259,11 @@ async function handleExecuteQuery(
         return
       }
       response = result.value.value
+      if (!('kind' in response.response) || response.response.kind !== 'core-execution' ||
+          !response.response.execution.constancias.length) {
+        sendJson(res, 503, { status: 'execution_unavailable' })
+        return
+      }
     }
     sendJson(res, 200, {
       status: 'ok',
@@ -400,7 +422,17 @@ async function start(config: SystemRuntimeConfig): Promise<void> {
   const host = config.host ?? process.env.RUNTIME_HOST ?? '127.0.0.1'
 
   return new Promise((resolve, reject) => {
-    server = http.createServer(handleRequest)
+    const cert = process.env.RUNTIME_TLS_SERVER_CERT_FILE
+    const key = process.env.RUNTIME_TLS_SERVER_KEY_FILE
+    if (process.env.CORE_HTTP_ENVIRONMENT === 'production' || cert !== undefined || key !== undefined) {
+      if (!cert || !key) throw new Error('Runtime TLS server certificate and key required')
+      server = createHttpsServer({cert: readFileSync(cert), key: readFileSync(key),
+        minVersion: 'TLSv1.2'}, handleRequest)
+    } else {
+      server = http.createServer(handleRequest)
+    }
+    server.requestTimeout = 30000
+    server.headersTimeout = 10000
 
     server.listen(port, host, () => {
       console.log(`System Runtime L2 listening on ${host}:${port}`)
@@ -415,9 +447,7 @@ async function start(config: SystemRuntimeConfig): Promise<void> {
 }
 
 async function stop(): Promise<void> {
-  await shutdownRuntimeComposition()
-
-  return new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     if (server) {
       readyState = 'unhealthy'
       server.close((err) => {
@@ -428,6 +458,7 @@ async function stop(): Promise<void> {
       resolve()
     }
   })
+  await shutdownRuntimeComposition()
 }
 
 export { start, stop, readyState }

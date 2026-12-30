@@ -24,7 +24,7 @@ export class OneNativeSessionClient {
           !/^[a-f0-9]{64}$/.test(expectedReference)) return unavailable
       const response = await fetch(new URL('/api/auth/internal/session/verify', origin), {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + token,
+        headers: { Connection: 'close', Authorization: 'Bearer ' + token,
           'X-Runtime-Verifier-Credential': this.serviceCredential },
         redirect: 'error',
         cache: 'no-store',

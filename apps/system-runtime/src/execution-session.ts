@@ -43,3 +43,9 @@ export function requireExecutionSession(request: ExecutionRequestWire): CoreExec
   }
   return Object.freeze({ authorization: binding.authorization, requestId: binding.requestId })
 }
+
+export function currentSessionReference(): string {
+  const binding = requestSession.getStore()
+  if (!binding?.active) throw new Error('Execution session unavailable')
+  return binding.sessionReference
+}
