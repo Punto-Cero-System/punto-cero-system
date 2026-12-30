@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { ConsumerProofAuthority } from './consumer-proof'
 import { PostgresConsumerCredentialRepository, type ProofPostgresClient } from './postgres-consumer-proof'
@@ -17,7 +18,13 @@ interface Pool extends ProofPostgresClient {
 const { Pool } = require('pg') as { Pool: new (options: object) => Pool }
 
 export function openPersistence(env: NodeJS.ProcessEnv) {
-  const config = readRuntimePostgresConfig(env)
+  const urlFile = env.RUNTIME_DATABASE_URL_FILE
+  if (urlFile !== undefined && (!urlFile.trim() || env.RUNTIME_DATABASE_URL !== undefined)) {
+    throw new Error('Invalid database secret configuration')
+  }
+  const config = readRuntimePostgresConfig(urlFile === undefined ? env : {
+    ...env, RUNTIME_DATABASE_URL: readFileSync(urlFile, 'utf8').trim(),
+  })
   const audience = env.RUNTIME_CONSUMER_PROOF_ENABLED === 'true' ? env.RUNTIME_CONSUMER_PROOF_AUDIENCE : undefined
   if (env.RUNTIME_CONSUMER_PROOF_ENABLED === 'true' &&
       (audience === undefined || !/^[\x21-\x7e]{1,256}$/.test(audience))) throw new Error('Invalid consumer proof configuration')
