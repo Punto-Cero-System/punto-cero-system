@@ -25,3 +25,6 @@ jobs:
         run: pnpm run build
       - name: Run Runtime infrastructure regression
         run: pnpm --filter punto-cero-runtime-infrastructure test
+
+      - name: Run identity diagnostic HTTP regression
+        run: node --test apps/system-runtime/test/identity-resolution.test.cjs
