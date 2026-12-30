@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { ConsumerProofAuthority } from './consumer-proof'
+import { PostgresConsumerCredentialRepository, type ProofPostgresClient } from './postgres-consumer-proof'
 import {
   PostgresRuntimePersistence, RuntimePersistencePortAdapter,
   readRuntimePostgresConfig, type RuntimePostgresClient,
@@ -7,7 +9,7 @@ import {
 interface Connection extends RuntimePostgresClient {
   release(destroy?: boolean): void
 }
-interface Pool extends RuntimePostgresClient {
+interface Pool extends ProofPostgresClient {
   connect(): Promise<Connection>
   end(): Promise<void>
   on(event: 'error', handler: () => void): void
@@ -16,6 +18,9 @@ const { Pool } = require('pg') as { Pool: new (options: object) => Pool }
 
 export function openPersistence(env: NodeJS.ProcessEnv) {
   const config = readRuntimePostgresConfig(env)
+  const audience = env.RUNTIME_CONSUMER_PROOF_ENABLED === 'true' ? env.RUNTIME_CONSUMER_PROOF_AUDIENCE : undefined
+  if (env.RUNTIME_CONSUMER_PROOF_ENABLED === 'true' &&
+      (audience === undefined || !/^[\x21-\x7e]{1,256}$/.test(audience))) throw new Error('Invalid consumer proof configuration')
   // URL options can override node-postgres TLS settings or load local files.
   if ('connectionString' in config) {
     const url = new URL(config.connectionString)
@@ -59,6 +64,8 @@ export function openPersistence(env: NodeJS.ProcessEnv) {
   }
 
   return {
+    consumerProofAuthority: audience !== undefined
+      ? new ConsumerProofAuthority(new PostgresConsumerCredentialRepository(pool), audience) : undefined,
     port: new RuntimePersistencePortAdapter(new PostgresRuntimePersistence(pool)),
     verify() {
       return pending ??= check().catch(() => false).finally(() => { pending = undefined })

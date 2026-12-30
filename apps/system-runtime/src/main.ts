@@ -1,3 +1,5 @@
+import { readConsumerProofHeaders, sha256 } from './consumer-proof'
+import { withVerifiedConsumerProof } from './consumer-proof-context'
 import { withVerifiedExecutionSession } from './execution-session'
 import { createSessionWorkspaceQuery } from './session-workspace-query'
 import { readArtifact } from './artifact'
@@ -39,7 +41,7 @@ function sendJson(
   res.end(JSON.stringify({ ...body, timestamp: new Date().toISOString() }))
 }
 
-function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string, unknown>; bodyDigest: string }> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
     let size = 0
@@ -57,7 +59,8 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
     req.on('end', () => {
       if (size > limit) return
       try {
-        const text = Buffer.concat(chunks).toString('utf8')
+        const raw = Buffer.concat(chunks)
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(raw)
         if (text.length === 0) {
           reject(new Error('invalid_json'))
           return
@@ -67,7 +70,7 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
           reject(new Error('invalid_json'))
           return
         }
-        resolve(value as Record<string, unknown>)
+        resolve({body: value as Record<string, unknown>, bodyDigest: sha256(raw)})
       } catch {
         reject(new Error('invalid_json'))
       }
@@ -90,8 +93,11 @@ async function handleExecuteQuery(
   }
 
   let body: Record<string, unknown>
+  let bodyDigest: string
   try {
-    body = await readJsonBody(req)
+    const parsed = await readJsonBody(req)
+    body = parsed.body
+    bodyDigest = parsed.bodyDigest
   } catch (error) {
     const message = error instanceof Error ? error.message : 'invalid_request'
     sendJson(res, message === 'request_too_large' ? 413 : 400, {
@@ -181,16 +187,34 @@ async function handleExecuteQuery(
         sendJson(res, 503, { status: 'identity_unavailable' })
         return
       }
+      const proof = readConsumerProofHeaders(req.headersDistinct)
+      if (!proof) {
+        sendJson(res, 401, { status: 'consumer_untrusted' })
+        return
+      }
+      const proofAuthority = composition.consumerProofAuthority
+      if (!proofAuthority) {
+        sendJson(res, 503, { status: 'consumer_trust_unavailable' })
+        return
+      }
       const result = await withVerifiedExecutionSession(
         composition.resolveOneSession, auth[0], ids[0], integrationRequest.principalReference,
-        consumerId, dispatch,
+        consumerId, () => withVerifiedConsumerProof(proofAuthority, {
+          ...proof, authorization: auth[0], requestId, consumerId,
+          credentialReference: integrationRequest.credentialReference, bodyDigest,
+        }, dispatch),
       )
       if (result.status !== 'verified') {
         sendJson(res, result.status === 'unavailable' ? 503 : 401,
           { status: result.status === 'unavailable' ? 'identity_unavailable' : 'session_rejected' })
         return
       }
-      response = result.value
+      if (result.value.status !== 'verified') {
+        sendJson(res, result.value.status === 'unavailable' ? 503 : 401,
+          { status: result.value.status === 'unavailable' ? 'consumer_trust_unavailable' : 'consumer_untrusted' })
+        return
+      }
+      response = result.value.value
     }
     sendJson(res, 200, {
       status: 'ok',

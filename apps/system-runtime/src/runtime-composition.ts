@@ -1,3 +1,5 @@
+import type { ConsumerProofAuthority } from './consumer-proof';
+import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator } from './consumer-proof-context';
 import { createOneSessionResolution } from './one-session-resolution';
 import { requireExecutionSession } from './execution-session';
 import { governedCore } from './governed-core';
@@ -57,6 +59,7 @@ export interface RuntimeComposition {
   coreClient: CoreClientImpl | undefined;
   governed?: ReturnType<typeof governedCore>;
   resolveOneSession?: ReturnType<typeof createOneSessionResolution>;
+  consumerProofAuthority?: ConsumerProofAuthority;
   ready: boolean;
   gates: RuntimeProductionGates;
 }
@@ -318,6 +321,10 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     );
   // Registry membership cannot authenticate credentials or grant entitlements.
   const infrastructureAuthorities = createAuthorities();
+  const consumerProofAuthority = database?.consumerProofAuthority;
+  const authorities = consumerProofAuthority
+    ? { ...infrastructureAuthorities, consumerTrust: new RequestConsumerTrustAuthority() }
+    : infrastructureAuthorities;
 
   // Registrar primer consumer Consumer Registry (Fase 15 Activation)
   registerRuntimeInfrastructureConsumer({
@@ -354,7 +361,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
   const createEntry = database ? createRuntimeConsumerEntryWithPersistence : createRuntimeConsumerEntry;
   const runtimeEntry = createEntry<unknown, RuntimeSystemContext, unknown>(
     {
-      authorities: infrastructureAuthorities,
+      authorities,
       evidence: {
         provider: evidenceProvider,
         adapter: new RuntimeEvidenceAdapter(),
@@ -420,7 +427,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
       },
     },
     admission,
-    new UnavailableConsumerTrustValidator(),
+    consumerProofAuthority ? new RequestConsumerTrustValidator() : new UnavailableConsumerTrustValidator(),
     database?.port,
   );
 
@@ -449,6 +456,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     coreClient: nextCoreClient,
     ready: false,
     governed,
+    consumerProofAuthority,
     resolveOneSession: governed && process.env.ONE_SESSION_VERIFIER_ORIGIN &&
       (process.env.ONE_RUNTIME_SESSION_VERIFIER_SECRET?.length ?? 0) >= 32
       ? createOneSessionResolution(process.env.ONE_SESSION_VERIFIER_ORIGIN,

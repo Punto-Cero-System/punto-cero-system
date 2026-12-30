@@ -12,6 +12,16 @@ jobs:
   runtime-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci_owner
+          POSTGRES_PASSWORD: ephemeral_consumer_proof_ci_only
+          POSTGRES_DB: consumer_proof_ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U ci_owner -d consumer_proof_ci" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,3 +50,8 @@ jobs:
 
       - name: Verify session-bound execution and evidence over mutual TLS
         run: node --test apps/system-runtime/test/session-execution.test.cjs
+
+      - name: Verify cryptographic consumer trust and replay protection in PostgreSQL
+        env:
+          TEST_CONSUMER_PROOF_DB_URL: postgresql://ci_owner:ephemeral_consumer_proof_ci_only@127.0.0.1:5432/consumer_proof_ci
+        run: node --test apps/system-runtime/test/consumer-proof-postgres.integration.cjs
