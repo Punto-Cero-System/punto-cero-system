@@ -21,7 +21,7 @@ jobs:
         run: npm install --global pnpm@11.3.0
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Build Runtime infrastructure and dependencies
-        run: pnpm exec turbo run build --filter=punto-cero-runtime-infrastructure
+      - name: Build monorepo including cross-package test fixtures
+        run: pnpm run build
       - name: Run Runtime infrastructure regression
         run: pnpm --filter punto-cero-runtime-infrastructure test
