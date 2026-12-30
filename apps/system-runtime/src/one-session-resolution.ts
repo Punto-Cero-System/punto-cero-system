@@ -12,6 +12,7 @@ export function createOneSessionResolution(origin: string, credential: string, i
     }
     const token = match[1]
     const sessionReference = createHash('sha256').update(token.slice(0, token.lastIndexOf('.')), 'ascii').digest('hex')
-    return verifier.verify({ requestId, sessionReference, evidence: { kind: 'one-native-access', token } })
+    const evidence = { kind: 'one-native-access', token }
+    return verifier.verify({ requestId, sessionReference, evidence })
   }
 }
