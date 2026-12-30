@@ -8,7 +8,11 @@
     "system-operations#build": {
       "outputs": []
     },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "test": {
+      "env": ["PUNTO_CERO_CORE_ROOT"],
       "dependsOn": ["build"]
     }
   }
