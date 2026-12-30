@@ -22,3 +22,18 @@ jobs:
           test "$(docker image inspect b1-runtime:ci --format '{{.Config.User}}')" = node
           docker run --rm --network none --entrypoint sh b1-runtime:ci -ec 'test "$(id -u)" != 0; test -f apps/system-runtime/dist/main.js; node --version'
           docker image inspect b1-runtime:ci --format '{{.Id}}'
+      - name: Export verified image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p b1-image
+          docker save b1-runtime:ci | gzip -n > b1-image/runtime.tar.gz
+          cd b1-image
+          sha256sum runtime.tar.gz > SHA256SUMS
+          docker image inspect b1-runtime:ci --format '{{.Id}}' > IMAGE_ID
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b1-runtime-image
+          path: b1-image/
+          retention-days: 7
+          if-no-files-found: error
