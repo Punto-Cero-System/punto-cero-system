@@ -1,5 +1,5 @@
 import { readConsumerProofHeaders, sha256 } from './consumer-proof'
-import { withVerifiedConsumerProof } from './consumer-proof-context'
+import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator, withVerifiedConsumerProof } from './consumer-proof-context'
 import { withVerifiedExecutionSession } from './execution-session'
 import { createSessionWorkspaceQuery } from './session-workspace-query'
 import { readArtifact } from './artifact'
@@ -130,7 +130,13 @@ async function handleExecuteQuery(
   const localTest = process.env.CORE_HTTP_ENVIRONMENT === 'test'
     && process.env.CORE_HTTP_ALLOW_INSECURE_LOOPBACK === 'true'
     && req.socket.remoteAddress === '127.0.0.1'
-  if (!localTest && !(await refreshReadiness()).ready) {
+  const ready = localTest || (await refreshReadiness()).ready
+  // Explicit local proof diagnostic: verifies the same signed execution
+  // envelope but never dispatches an operation and never returns HTTP 200.
+  const proofDiagnostic = !ready && process.env.CORE_HTTP_ENVIRONMENT === 'development'
+    && process.env.RUNTIME_CONSUMER_PROOF_DIAGNOSTIC === 'true'
+    && req.socket.remoteAddress === '127.0.0.1'
+  if (!ready && !proofDiagnostic) {
     sendJson(res, 503, { status: 'composition_not_ready' })
     return
   }
@@ -202,7 +208,17 @@ async function handleExecuteQuery(
         consumerId, () => withVerifiedConsumerProof(proofAuthority, {
           ...proof, authorization: auth[0], requestId, consumerId,
           credentialReference: integrationRequest.credentialReference, bodyDigest,
-        }, dispatch),
+        }, async () => {
+          if (!proofDiagnostic) return dispatch()
+          const lookup = { requestId, credentialReference: integrationRequest.credentialReference }
+          const resolution = await new RequestConsumerTrustAuthority().validate(lookup)
+          const principal = await new RequestConsumerTrustValidator().validate(lookup)
+          if (resolution.status !== 'resolved' || resolution.resolution.consumerId !== consumerId ||
+              principal.consumerId !== consumerId) {
+            throw new ConsumerTrustValidationError('rejected', 'Consumer proof binding mismatch')
+          }
+          return undefined
+        }),
       )
       if (result.status !== 'verified') {
         sendJson(res, result.status === 'unavailable' ? 503 : 401,
@@ -212,6 +228,15 @@ async function handleExecuteQuery(
       if (result.value.status !== 'verified') {
         sendJson(res, result.value.status === 'unavailable' ? 503 : 401,
           { status: result.value.status === 'unavailable' ? 'consumer_trust_unavailable' : 'consumer_untrusted' })
+        return
+      }
+      if (proofDiagnostic) {
+        sendJson(res, 503, { status: 'composition_not_ready',
+          consumerProofVerified: true, admissionGranted: false })
+        return
+      }
+      if (result.value.value === undefined) {
+        sendJson(res, 503, { status: 'composition_not_ready' })
         return
       }
       response = result.value.value

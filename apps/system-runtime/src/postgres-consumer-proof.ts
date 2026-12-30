@@ -31,6 +31,7 @@ export class PostgresConsumerCredentialRepository implements ConsumerCredentialR
        WHERE credential_reference=$1 AND state='active'
          AND public_key=$5 AND consumer_id=$6 AND audience=$7 AND approval_reference=$8
          AND valid_from <= clock_timestamp() AND clock_timestamp() < valid_until
+         AND valid_from <= to_timestamp($4::double precision) AND to_timestamp($4::double precision) < valid_until
          AND to_timestamp($4::double precision) > clock_timestamp() - interval '60 seconds'
          AND to_timestamp($4::double precision) <= clock_timestamp() + interval '5 seconds'
        ON CONFLICT (credential_reference, nonce) DO NOTHING

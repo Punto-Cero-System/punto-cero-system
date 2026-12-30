@@ -54,3 +54,8 @@ The registry approval reference is metadata; actual Governance approval and
 provisioning, issuer/key custody, client-side signers, cross-repository integration,
 transport deployment and all authority gates still require evidence. No live
 consumer registrations, production key creation, deploy or main updates.
+
+SYSTEM-RUNTIME-35 adds an explicitly enabled loopback-only development diagnostic on
+`POST /runtime/execute`. It uses the exact signed envelope and existing session and
+consumer-proof scope; it never dispatches and returns HTTP 503 with
+`consumerProofVerified: true` and `admissionGranted: false`, not execution success.
