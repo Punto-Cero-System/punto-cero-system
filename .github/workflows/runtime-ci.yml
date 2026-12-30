@@ -34,3 +34,6 @@ jobs:
 
       - name: Verify canonical workspace query
         run: node --test apps/system-runtime/test/session-workspace-query.test.cjs
+
+      - name: Verify workspace HTTP diagnostic
+        run: node --test apps/system-runtime/test/workspace-resolution.test.cjs
