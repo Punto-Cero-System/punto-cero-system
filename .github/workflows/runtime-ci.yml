@@ -1,0 +1,27 @@
+name: Runtime CI
+
+on:
+  push:
+    branches: [development/runtime-04-chatgpt]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@11.3.0
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Runtime infrastructure and dependencies
+        run: pnpm exec turbo run build --filter=punto-cero-runtime-infrastructure
+      - name: Run Runtime infrastructure regression
+        run: pnpm --filter punto-cero-runtime-infrastructure test
