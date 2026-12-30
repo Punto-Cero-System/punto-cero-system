@@ -104,3 +104,37 @@ test('session unavailable stops orchestration and admission with a stored sessio
   assert.equal(admissions, 0)
   assert.equal(identityCalls, 0)
 })
+
+
+test('session validation binds verified evidence to request and stored principal', async () => {
+  const evidence = { kind: 'test-only' }
+  const expiresAt = new Date(Date.now() + 60000).toISOString()
+  const verified = { status: 'verified', ...record, expiresAt }
+  let result = verified
+  const authority = new SessionAuthority(new SessionService(
+    new MemorySessionRepository([record]),
+    { verify: async (input) => {
+      assert.deepEqual(input, { requestId: 'request', sessionReference: record.sessionReference, evidence })
+      return result
+    } },
+    { getEvidence: async (input) => {
+      assert.deepEqual(input, { requestId: 'request', sessionReference: record.sessionReference })
+      return { status: 'available', evidence }
+    } },
+  ))
+  const input = { requestId: 'request', sessionReference: record.sessionReference }
+  assert.equal((await authority.validate(input)).resolution.valid, true)
+  for (const invalid of [
+    { ...verified, sessionReference: 'other' },
+    { ...verified, principalReference: 'other' },
+    { ...verified, expiresAt: 'invalid' },
+    { ...verified, expiresAt: '2000-01-01T00:00:00Z' },
+    { status: 'rejected' },
+  ]) {
+    result = invalid
+    assert.equal((await authority.validate(input)).resolution.valid, false)
+  }
+  result = unavailable
+  assert.deepEqual(await authority.validate(input), unavailable)
+  assert.deepEqual(await authority.validate({ ...input, requestId: '' }), unavailable)
+})
