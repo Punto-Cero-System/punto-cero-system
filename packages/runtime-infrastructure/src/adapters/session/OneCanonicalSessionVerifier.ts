@@ -2,7 +2,7 @@ import type { SessionVerifier, SessionValidationRequest, SessionValidationRespon
 import type { OneNativeSessionClient } from './OneNativeSessionClient'
 
 export interface CanonicalIdentityResolver {
-  resolve(request: { requestId: string; source: 'one'; nativePrincipalReference: string; sessionReference: string }): Promise<
+  resolve(request: { requestId: string; source: 'one'; token: string; nativePrincipalReference: string; sessionReference: string }): Promise<
     | { status: 'resolved'; principalReference: string; nativePrincipalReference: string; sessionReference: string }
     | { status: 'rejected' | 'unavailable' }
   >
@@ -25,7 +25,7 @@ export class OneCanonicalSessionVerifier implements SessionVerifier {
       const facts = native.facts
       if (facts.sessionReference !== request.sessionReference) return unavailable
       const identity = await this.identities.resolve({
-        requestId: request.requestId, source: 'one',
+        requestId: request.requestId, source: 'one', token: evidence.token,
         nativePrincipalReference: facts.nativePrincipalReference,
         sessionReference: facts.sessionReference,
       })
