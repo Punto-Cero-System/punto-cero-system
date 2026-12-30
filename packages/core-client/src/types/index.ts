@@ -20,6 +20,12 @@ export interface CoreClientConfig {
   tls?: CoreTlsConfig
 }
 
+/** Request-local session credential; never part of transport configuration or wire payload. */
+export interface CoreExecutionSession {
+  readonly authorization: string
+  readonly requestId: string
+}
+
 export type CoreTransportMode = 'internal' | 'http'
 export type CoreClientEnvironment = 'test' | 'development' | 'production'
 

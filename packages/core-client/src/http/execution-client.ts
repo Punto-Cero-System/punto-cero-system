@@ -1,4 +1,4 @@
-import type { CoreClientConfig } from '../types'
+import type { CoreClientConfig, CoreExecutionSession } from '../types'
 import type { ExecutionRequestWire, ExecutionResultWire } from '../types/execution'
 import {
   CoreWireValidationError,
@@ -363,12 +363,17 @@ export class CoreHttpExecutionClient {
   private readonly connectTimeout: number
   private readonly responseTimeout: number
   private readonly httpsAgent: HttpsAgentLike | undefined
+  private readonly sessionTransport: boolean
 
   constructor(private readonly config: CoreClientConfig) {
     this.endpoint = validateEndpoint(config)
     this.connectTimeout = config.connectTimeout ?? config.timeout
     this.responseTimeout = config.responseTimeout ?? config.timeout
     this.httpsAgent = this.createHttpsAgent()
+    const tls = config.tls
+    this.sessionTransport = this.endpoint.protocol === 'https:' && this.endpoint.pathname === EXECUTION_PATH &&
+      !!tls?.caFile &&
+      !!tls.serverName && !!tls.clientCertFile && !!tls.clientKeyFile && tls.rejectUnauthorized === true
   }
 
   private createHttpsAgent(): HttpsAgentLike | undefined {
@@ -400,6 +405,7 @@ export class CoreHttpExecutionClient {
     timeout: number,
     requestId: string | null,
     body?: string,
+    authorization?: string,
   ): Promise<{ status: number; headers: Record<string, string | string[] | undefined>; text: string }> {
     const nodeRequire = getNodeRequire()
     if (nodeRequire === undefined) {
@@ -415,6 +421,7 @@ export class CoreHttpExecutionClient {
       const headers: Record<string, string | number> = {
         Accept: 'application/json',
       }
+      if (authorization !== undefined) headers.Authorization = authorization
       if (body !== undefined) {
         headers['Content-Type'] = 'application/json; charset=utf-8'
         headers['Content-Length'] = new TextEncoder().encode(body).length
@@ -533,15 +540,26 @@ export class CoreHttpExecutionClient {
     }
   }
 
-  async execute(request: ExecutionRequestWire): Promise<ExecutionResultWire> {
+  async execute(request: ExecutionRequestWire, session?: CoreExecutionSession): Promise<ExecutionResultWire> {
     const body = serializeExecutionRequest(request)
     const requestId = validateExecutionInput(request)
+    let authorization: string | undefined
+    if (session !== undefined) {
+      if (!session || typeof session.authorization !== 'string' ||
+          session.authorization.length > 8199 ||
+          !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(session.authorization) ||
+          session.requestId !== requestId || !this.sessionTransport) {
+        throw new CoreHttpConfigurationError('Invalid authenticated execution binding')
+      }
+      authorization = session.authorization
+    }
     const response = await this.requestNative(
       this.endpoint,
       'POST',
       this.responseTimeout,
       requestId,
       body,
+      authorization,
     )
 
     if (response.status !== 200) {

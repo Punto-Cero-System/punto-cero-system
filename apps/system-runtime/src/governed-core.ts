@@ -62,10 +62,8 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
   const queries = new CoreBridgeClient({ CORE_BRIDGE_URL: bridgeUrl }, {
     post: (url, body, signal) => send(url, signal, body),
   })
-  return {
-    queries,
-    sessionQueries(authorization: string, requestId: string) {
-      if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization) ||
+  function sessionQueries(authorization: string, requestId: string) {
+      if (typeof authorization !== 'string' || typeof requestId !== 'string' || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization) ||
           authorization.length > 8199 || !/^[\x21-\x7e]{1,128}$/.test(requestId)) {
         throw new Error('Invalid session binding')
       }
@@ -73,7 +71,10 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
       return new CoreBridgeClient({ CORE_BRIDGE_URL: bridgeUrl }, {
         post: (url, body, signal) => send(url, signal, body, headers),
       })
-    },
+  }
+  return {
+    queries,
+    sessionQueries,
     canonicalIdentity: new CoreCanonicalIdentityResolver(bridgeUrl, {
       post: (url, headers, signal) => send(url, signal, undefined, headers),
     }),
@@ -85,14 +86,21 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
           && JSON.parse(response.body)?.status === 'ready'
       } catch { return false }
     },
-    async verifyEvidence(result: ExecutionResultWire) {
-      if (!result.constancias.length) return false
-      for (const { evidencia } of result.constancias) {
-        if (!evidencia || evidencia.referencia !== result.referencia_ejecucion) return false
-        const lookup = await queries.getEvidence(evidencia.identificador)
-        if (lookup.status !== 'FOUND' || !isDeepStrictEqual(lookup.response.evidence, evidencia)) return false
-      }
-      return true
+    async verifyEvidence(result: ExecutionResultWire, authorization: string, requestId: string) {
+      // Never fall back to the unbound service query when session proof is missing.
+      try {
+        const scoped = sessionQueries(authorization, requestId)
+        if (!result.constancias.length) return false
+        const identifiers = new Set<string>()
+        for (const { evidencia } of result.constancias) {
+          if (!evidencia || evidencia.referencia !== result.referencia_ejecucion ||
+              identifiers.has(evidencia.identificador)) return false
+          identifiers.add(evidencia.identificador)
+          const lookup = await scoped.getEvidence(evidencia.identificador)
+          if (lookup.status !== 'FOUND' || !isDeepStrictEqual(lookup.response.evidence, evidencia)) return false
+        }
+        return true
+      } catch { return false }
     },
   }
 }

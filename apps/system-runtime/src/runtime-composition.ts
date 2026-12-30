@@ -1,4 +1,5 @@
 import { createOneSessionResolution } from './one-session-resolution';
+import { requireExecutionSession } from './execution-session';
 import { governedCore } from './governed-core';
 import { openPersistence } from './postgres';
 import { createRuntimeConsumerEntryWithPersistence } from 'punto-cero-runtime-application/dist/composition/createRuntimeConsumerEntry';
@@ -406,8 +407,11 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
         coreExecution: new CoreExecutionAdapter({
           async executeCore(request) {
             if (!governed) throw new Error('Governed Core unavailable');
-            const result = await nextCoreClient.executeCore(request);
-            if (!await governed.verifyEvidence(result)) throw new Error('Core evidence unavailable');
+            const session = requireExecutionSession(request);
+            const result = await nextCoreClient.executeCore(request, session);
+            if (!await governed.verifyEvidence(result, session.authorization, session.requestId)) {
+              throw new Error('Core evidence unavailable');
+            }
             return result;
           },
         }, request =>

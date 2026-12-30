@@ -51,8 +51,10 @@ test('Core 02 governed listener and L2 over mutual TLS with isolated test provid
   // Exercise the actual L2 outbound client, never grant public HTTP admission.
   const result = await coreClient.executeCore(operation)
   assert.equal(result.capacidad.outcome, 'resolved')
-  assert.equal(await governed.verifyEvidence(result), true)
-  assert.equal(await governed.verifyEvidence({ ...result, referencia_ejecucion: 'other' }), false)
+  const fixtureAuth = 'Bearer fixture.session.proof' // Isolated synthetic providers only.
+  const fixtureRequestId = operation.solicitud.referencia
+  assert.equal(await governed.verifyEvidence(result, fixtureAuth, fixtureRequestId), true)
+  assert.equal(await governed.verifyEvidence({ ...result, referencia_ejecucion: 'other' }, fixtureAuth, fixtureRequestId), false)
   if (process.env.TEST_PG_SOCKET) {
     const { openPersistence } = require('../dist/postgres')
     const { RuntimePersistenceSession } = require('punto-cero-runtime-application/dist/orchestration/RuntimePersistenceSession')
@@ -73,7 +75,7 @@ test('Core 02 governed listener and L2 over mutual TLS with isolated test provid
       result.constancias.map(item => item.evidencia.identificador).sort())
   }
   mode('forbidden')
-  assert.equal(await governed.verifyEvidence(result), false)
+  assert.equal(await governed.verifyEvidence(result, fixtureAuth, fixtureRequestId), false)
   for (const state of ['expired', 'revoked', 'tenant', 'license']) {
     mode(state)
     await assert.rejects(coreClient.executeCore(operation), error => error.status === 503)

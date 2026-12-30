@@ -1,4 +1,4 @@
-import type { CoreClientConfig, ExecutionRequestWire, ExecutionResultWire } from '../types'
+import type { CoreClientConfig, CoreExecutionSession, ExecutionRequestWire, ExecutionResultWire } from '../types'
 import {
   CoreClientConfigurationError,
   CoreClientExecutionError,
@@ -23,7 +23,7 @@ export interface CoreClient {
   /** Inicializa el cliente con configuración */
   initialize(config: CoreClientConfig): Promise<void>
   /** Ejecuta Core cuando el transporte configurado soporta el contrato oficial. */
-  executeCore?(request: ExecutionRequestWire): Promise<ExecutionResultWire>
+  executeCore?(request: ExecutionRequestWire, session?: CoreExecutionSession): Promise<ExecutionResultWire>
   /** Cierra el transporte si el cliente lo administra. */
   close?(): Promise<void>
   /** Obtiene el estado actual del cliente */
@@ -85,6 +85,7 @@ export class CoreClientImpl implements CoreClient {
 
   public async executeCore(
     request: ExecutionRequestWire,
+    session?: CoreExecutionSession,
   ): Promise<ExecutionResultWire> {
     if (this.status !== 'connected') {
       throw new CoreClientExecutionError(
@@ -98,7 +99,10 @@ export class CoreClientImpl implements CoreClient {
         'UNSUPPORTED_TRANSPORT',
       )
     }
-    return this.communication.executeCore(request)
+    if (session !== undefined && this.config.transport !== 'http') {
+      throw new CoreClientConfigurationError('Session execution requires HTTP transport')
+    }
+    return this.communication.executeCore(request, session)
   }
 
   public async close(): Promise<void> {

@@ -1,3 +1,4 @@
+import { withVerifiedExecutionSession } from './execution-session'
 import { createSessionWorkspaceQuery } from './session-workspace-query'
 import { readArtifact } from './artifact'
 import {
@@ -162,7 +163,35 @@ async function handleExecuteQuery(
   }
 
   try {
-    const response = await composition.universalAdapter.execute(integrationRequest)
+    const adapter = composition.universalAdapter
+    const dispatch = () => adapter.execute(integrationRequest)
+    // Test loopback still exercises the existing trust rejection pipeline, but
+    // the outbound adapter will never execute without a verified session.
+    let response: Awaited<ReturnType<typeof dispatch>>
+    if (localTest) {
+      response = await dispatch()
+    } else {
+      const auth = req.headersDistinct.authorization
+      const ids = req.headersDistinct['x-request-id']
+      if (auth?.length !== 1 || ids?.length !== 1 || ids[0] !== requestId) {
+        sendJson(res, 401, { status: 'session_rejected' })
+        return
+      }
+      if (!composition.resolveOneSession) {
+        sendJson(res, 503, { status: 'identity_unavailable' })
+        return
+      }
+      const result = await withVerifiedExecutionSession(
+        composition.resolveOneSession, auth[0], ids[0], integrationRequest.principalReference,
+        consumerId, dispatch,
+      )
+      if (result.status !== 'verified') {
+        sendJson(res, result.status === 'unavailable' ? 503 : 401,
+          { status: result.status === 'unavailable' ? 'identity_unavailable' : 'session_rejected' })
+        return
+      }
+      response = result.value
+    }
     sendJson(res, 200, {
       status: 'ok',
       data: response as unknown as Record<string, unknown>,
