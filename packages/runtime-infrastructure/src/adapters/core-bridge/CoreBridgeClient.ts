@@ -55,7 +55,8 @@ function validResponse(
   if (operation === 'identity') {
     return (response.identity_reference === null || typeof response.identity_reference === 'string')
       && (response.consumer_reference === null || typeof response.consumer_reference === 'string')
-      && (status !== 'FOUND' || response.consumer_reference === request.consumer_reference)
+      && (status !== 'FOUND' || (response.consumer_reference === request.consumer_reference
+        && response.identity_reference === request.identity_reference))
   }
   if (operation === 'consumer') {
     return typeof response.consumer_reference === 'string'
