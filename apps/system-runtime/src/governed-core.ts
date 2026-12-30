@@ -4,6 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 import type { CoreClientConfig, ExecutionResultWire } from 'punto-cero-core-client'
 import { CoreBridgeClient } from 'punto-cero-runtime-infrastructure/dist/adapters/core-bridge/CoreBridgeClient'
 
+import { CoreCanonicalIdentityResolver } from 'punto-cero-runtime-infrastructure/dist/adapters/session/CoreCanonicalIdentityResolver'
+
 // Only the governed v1 listener shares execution, probes and private queries.
 export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
   const endpoint = new URL(config.endpoint)
@@ -21,24 +23,24 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
     rejectUnauthorized: true, agent: false as const,
   }
 
-  function send(url: string, signal: AbortSignal, body?: string) {
+  function send(url: string, signal: AbortSignal, body?: string, identityHeaders?: Readonly<Record<string, string>>) {
     const target = new URL(url)
     if (target.origin !== endpoint.origin || target.username || target.password) {
       throw new Error('Unexpected Core origin')
     }
     return new Promise<{ status: number, contentType: string, body: string }>((resolve, reject) => {
       const req = request(target, {
-        ...options, signal, method: body === undefined ? 'GET' : 'POST',
-        headers: body === undefined ? {} : {
+        ...options, signal, method: body === undefined && !identityHeaders ? 'GET' : 'POST',
+        headers: identityHeaders ?? (body === undefined ? {} : {
           'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
-        },
+        }),
       }, res => {
         const chunks: Buffer[] = []
         let size = 0
         res.on('error', reject)
         res.on('data', (chunk: Buffer) => {
           size += chunk.length
-          if (size > 65536) res.destroy(new Error('Core response too large'))
+          if (size > (identityHeaders ? 8192 : 65536)) res.destroy(new Error('Core response too large'))
           else chunks.push(chunk)
         })
         res.on('end', () => {
@@ -62,6 +64,9 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
   })
   return {
     queries,
+    canonicalIdentity: new CoreCanonicalIdentityResolver(bridgeUrl, {
+      post: (url, headers, signal) => send(url, signal, undefined, headers),
+    }),
     async ready() {
       try {
         const response = await send(endpoint.origin + '/health/ready',
