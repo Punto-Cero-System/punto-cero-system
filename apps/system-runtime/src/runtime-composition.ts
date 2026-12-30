@@ -252,6 +252,21 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
     return undefined
   }
 
+  if (environment === 'production') {
+    try {
+      const execution = new URL(endpoint);
+      const bridge = new URL(process.env.CORE_BRIDGE_URL!);
+      if (coreVersion !== '1' || execution.protocol !== 'https:'
+        || bridge.protocol !== 'https:' || execution.origin !== bridge.origin
+        || execution.username || execution.password || execution.search || execution.hash
+        || bridge.username || bridge.password || bridge.search || bridge.hash
+        || bridge.pathname !== '/'
+        || !['/', '/api/v1/ejecutar'].includes(execution.pathname)) return undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   return {
     endpoint,
     coreVersion,
