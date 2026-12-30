@@ -1,3 +1,4 @@
+import { createSessionWorkspaceQuery } from './session-workspace-query'
 import { readArtifact } from './artifact'
 import {
   isConsumerIntegrationRequest,
@@ -219,6 +220,42 @@ async function handleIdentityResolution(req: http.IncomingMessage, res: http.Ser
   }
 }
 
+// Local diagnostic only: workspace resolution is not authorization.
+async function handleWorkspaceResolution(req: http.IncomingMessage, res: http.ServerResponse) {
+  if (process.env.CORE_HTTP_ENVIRONMENT !== 'development' ||
+      process.env.RUNTIME_WORKSPACE_DIAGNOSTIC !== 'true' ||
+      req.socket.remoteAddress !== '127.0.0.1') {
+    sendJson(res, 404, { status: 'not_found' })
+    return
+  }
+  const auth = req.headersDistinct.authorization
+  const ids = req.headersDistinct['x-request-id']
+  const refs = req.headersDistinct['x-workspace-reference']
+  if (auth?.length !== 1 || ids?.length !== 1 || refs?.length !== 1 ||
+      req.headers['transfer-encoding'] !== undefined ||
+      (req.headers['content-length'] !== undefined && req.headers['content-length'] !== '0')) {
+    sendJson(res, 400, { status: 'invalid_request' })
+    return
+  }
+  const composition = getRuntimeComposition()
+  try {
+    if (!composition.resolveOneSession || !composition.governed) {
+      sendJson(res, 503, { status: 'workspace_unavailable' })
+      return
+    }
+    const result = await createSessionWorkspaceQuery(composition.resolveOneSession, composition.governed)(auth[0], ids[0], refs[0])
+    if (composition !== getRuntimeComposition() || result.status === 'unavailable') {
+      sendJson(res, 503, { status: 'workspace_unavailable' })
+    } else if (result.status === 'resolved') {
+      sendJson(res, 200, { status: 'resolved', workspaceReference: result.workspaceReference, admissionGranted: false })
+    } else {
+      sendJson(res, 403, { status: 'rejected' })
+    }
+  } catch {
+    sendJson(res, 503, { status: 'workspace_unavailable' })
+  }
+}
+
 function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
   const url = req.url ?? '/'
   const method = req.method ?? 'GET'
@@ -249,6 +286,11 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
 
   if (method === 'POST' && url === '/runtime/identity/resolve') {
     void handleIdentityResolution(req, res)
+    return
+  }
+
+  if (method === 'POST' && url === '/runtime/workspace/resolve') {
+    void handleWorkspaceResolution(req, res)
     return
   }
 
