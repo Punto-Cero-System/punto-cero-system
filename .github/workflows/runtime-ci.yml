@@ -69,4 +69,4 @@ jobs:
       - name: Verify container runtime and compiled entrypoint
         run: |
           docker run --rm --entrypoint node punto-cero-runtime:ci --version
-          docker run --rm --entrypoint node punto-cero-runtime:ci -e "if (process.getuid() === 0 || !require('fs').existsSync('/app/apps/system-runtime/dist/main.js')) process.exit(1)"
+          docker run --rm --entrypoint node punto-cero-runtime:ci -e "if (process.getuid() === 0 || !require('fs').existsSync('/app/dist/main.js')) process.exit(1); require('./dist/main.js')"
