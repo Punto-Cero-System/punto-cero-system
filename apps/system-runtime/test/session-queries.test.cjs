@@ -84,3 +84,26 @@ test('production Core configuration requires matching HTTPS origins and mutual T
     rmSync(dir,{recursive:true,force:true})
   }
 })
+
+test('Runtime database secret configuration rejects ambiguous or invalid inputs', async () => {
+  const { openPersistence } = require('../dist/postgres')
+  const { writeFileSync } = require('node:fs')
+  const dir = mkdtempSync(join(tmpdir(), 'runtime-db-config-'))
+  const file = join(dir, 'connection')
+  try {
+    writeFileSync(file, 'postgresql://fixture@localhost/fixture\n')
+    const db = openPersistence({ RUNTIME_DATABASE_URL_FILE: file })
+    await db.close()
+    assert.throws(() => openPersistence({ RUNTIME_DATABASE_URL_FILE: file,
+      RUNTIME_DATABASE_URL: 'postgresql://fixture@localhost/fixture' }))
+    assert.throws(() => openPersistence({ RUNTIME_DATABASE_URL_FILE: file, RUNTIME_DATABASE_HOST: 'localhost' }))
+    assert.throws(() => openPersistence({ RUNTIME_DATABASE_URL_FILE: '' }))
+    assert.throws(() => openPersistence({ RUNTIME_DATABASE_URL_FILE: join(dir, 'missing') }))
+    writeFileSync(file, 'postgresql://fixture@localhost/fixture?sslmode=disable')
+    assert.throws(() => openPersistence({ RUNTIME_DATABASE_URL_FILE: file }))
+    writeFileSync(file, '')
+    assert.throws(() => openPersistence({ RUNTIME_DATABASE_URL_FILE: file }))
+  } finally {
+    rmSync(dir,{recursive:true,force:true})
+  }
+})
