@@ -55,3 +55,15 @@ jobs:
         env:
           TEST_CONSUMER_PROOF_DB_URL: postgresql://ci_owner:ephemeral_consumer_proof_ci_only@127.0.0.1:5432/consumer_proof_ci
         run: node --test apps/system-runtime/test/consumer-proof-postgres.integration.cjs
+
+  runtime-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Runtime container
+        run: docker build --file apps/system-runtime/Dockerfile --tag punto-cero-runtime:ci .
+      - name: Verify container runtime and compiled entrypoint
+        run: |
+          docker run --rm --entrypoint node punto-cero-runtime:ci --version
+          docker run --rm --entrypoint node punto-cero-runtime:ci -e "if (process.getuid() === 0 || !require('fs').existsSync('/app/apps/system-runtime/dist/main.js')) process.exit(1)"
