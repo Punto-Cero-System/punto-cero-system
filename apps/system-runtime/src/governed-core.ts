@@ -1,10 +1,32 @@
 import { request } from 'node:https'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import type { CoreClientConfig, ExecutionResultWire } from 'punto-cero-core-client'
+import type { CoreClientConfig, ExecutionResultWire, CoreExecutionSession, CoreConsumerProofTransport, ExecutionRequestWire } from 'punto-cero-core-client'
 import { CoreBridgeClient } from 'punto-cero-runtime-infrastructure/dist/adapters/core-bridge/CoreBridgeClient'
 
 import { CoreCanonicalIdentityResolver } from 'punto-cero-runtime-infrastructure/dist/adapters/session/CoreCanonicalIdentityResolver'
+
+export interface CoreAdmissionReceipt {
+  readonly status: 'admitted'
+  readonly admissionReference: string
+  readonly policyReference: string
+  readonly requestId: string
+  readonly principalReference: string
+  readonly sessionReference: string
+  readonly consumerId: string
+  readonly organizationReference: string
+  readonly workspaceReference: string
+  readonly licenseReference: string
+  readonly capabilityReference: string
+  readonly credentialReference: string
+  readonly nonce: string
+  readonly bodyDigest: string
+  readonly authorizationDigest: string
+  readonly signatureDigest: string
+}
+const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+const ref = (value: unknown): value is string => typeof value === 'string' && /^[!-~]{1,256}$/.test(value)
 
 // Only the governed v1 listener shares execution, probes and private queries.
 export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
@@ -78,6 +100,36 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
     canonicalIdentity: new CoreCanonicalIdentityResolver(bridgeUrl, {
       post: (url, headers, signal) => send(url, signal, undefined, headers),
     }),
+    async admitProof(request: ExecutionRequestWire, session: CoreExecutionSession,
+                     proof: CoreConsumerProofTransport): Promise<CoreAdmissionReceipt | undefined> {
+      try {
+        if (request.solicitud?.referencia !== session.requestId ||
+            !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(session.authorization) ||
+            session.authorization.length > 8199 || !ref(session.requestId) ||
+            typeof proof.body !== 'string' || Buffer.byteLength(proof.body)>1048576 ||
+            !/^[A-Za-z0-9_-]{43}$/.test(proof.nonce) || !/^[1-9][0-9]{0,11}$/.test(proof.issuedAt) ||
+            !/^[A-Za-z0-9_-]{86}$/.test(proof.signature)) return undefined
+        const envelope=JSON.parse(proof.body)
+        if (envelope.requestId!==session.requestId ||
+            !isDeepStrictEqual(envelope.operation?.request?.payload,request)) return undefined
+        const response=await send(endpoint.origin + '/internal/v1/consumer/admission',
+          AbortSignal.timeout(Math.min(config.timeout, 10000)),proof.body,{
+            Authorization:session.authorization,'X-Request-ID':session.requestId,
+            'X-Consumer-Nonce':proof.nonce,'X-Consumer-Issued-At':proof.issuedAt,'X-Consumer-Proof':proof.signature,
+          })
+        if (response.status!==200 || response.contentType.split(';')[0]!=='application/json') return undefined
+        const receipt=JSON.parse(response.body) as CoreAdmissionReceipt
+        if (receipt.status!=='admitted' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(receipt.admissionReference) ||
+            ![receipt.policyReference,receipt.organizationReference,receipt.workspaceReference,receipt.licenseReference,
+              receipt.sessionReference].every(ref) ||
+            receipt.requestId!==session.requestId || receipt.principalReference!==request.referencia_identidad ||
+            receipt.consumerId!==request.referencia_consumidor || receipt.capabilityReference!==request.capacidad ||
+            receipt.credentialReference!==envelope.credentialReference || receipt.nonce!==proof.nonce ||
+            receipt.bodyDigest!==digest(proof.body) || receipt.authorizationDigest!==digest(session.authorization) ||
+            receipt.signatureDigest!==digest(proof.signature)) return undefined
+        return Object.freeze(receipt)
+      } catch { return undefined }
+    },
     async ready() {
       try {
         const response = await send(endpoint.origin + '/health/ready',
