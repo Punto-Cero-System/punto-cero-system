@@ -28,3 +28,6 @@ jobs:
 
       - name: Run identity diagnostic HTTP regression
         run: node --test apps/system-runtime/test/identity-resolution.test.cjs
+
+      - name: Verify session query isolation over mutual TLS
+        run: node --test apps/system-runtime/test/session-queries.test.cjs
