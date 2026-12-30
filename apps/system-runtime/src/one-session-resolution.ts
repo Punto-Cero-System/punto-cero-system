@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { OneNativeSessionClient } from 'punto-cero-runtime-infrastructure/dist/adapters/session/OneNativeSessionClient'
 import { OneCanonicalSessionVerifier, type CanonicalIdentityResolver } from 'punto-cero-runtime-infrastructure/dist/adapters/session/OneCanonicalSessionVerifier'
@@ -15,4 +16,18 @@ export function createOneSessionResolution(origin: string, credential: string, i
     const evidence = { kind: 'one-native-access', token }
     return verifier.verify({ requestId, sessionReference, evidence })
   }
+}
+
+export function readOneVerifierCredential(env: NodeJS.ProcessEnv): string | undefined {
+  const file = env.ONE_RUNTIME_SESSION_VERIFIER_SECRET_FILE
+  let value = env.ONE_RUNTIME_SESSION_VERIFIER_SECRET
+  if (file !== undefined) {
+    if (value !== undefined || !file.trim()) return undefined
+    try {
+      value = readFileSync(file, 'utf8').replace(/\r?\n$/, '')
+    } catch {
+      return undefined
+    }
+  }
+  return value && /^[\x21-\x7e]{32,}$/.test(value) ? value : undefined
 }

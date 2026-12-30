@@ -1,6 +1,6 @@
 import type { ConsumerProofAuthority } from './consumer-proof';
 import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator } from './consumer-proof-context';
-import { createOneSessionResolution } from './one-session-resolution';
+import { createOneSessionResolution, readOneVerifierCredential } from './one-session-resolution';
 import { requireCoreConsumerProof } from './consumer-proof-context';
 import { requireExecutionSession } from './execution-session';
 import { governedCore } from './governed-core';
@@ -469,6 +469,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     );
 
   await universalAdapter.initialize();
+  const verifierCredential = readOneVerifierCredential(process.env);
 
   composition = {
     universalAdapter,
@@ -477,9 +478,9 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     governed,
     consumerProofAuthority,
     resolveOneSession: governed && process.env.ONE_SESSION_VERIFIER_ORIGIN &&
-      (process.env.ONE_RUNTIME_SESSION_VERIFIER_SECRET?.length ?? 0) >= 32
+      verifierCredential
       ? createOneSessionResolution(process.env.ONE_SESSION_VERIFIER_ORIGIN,
-          process.env.ONE_RUNTIME_SESSION_VERIFIER_SECRET!, governed.canonicalIdentity)
+          verifierCredential, governed.canonicalIdentity)
       : undefined,
     gates,
   };
