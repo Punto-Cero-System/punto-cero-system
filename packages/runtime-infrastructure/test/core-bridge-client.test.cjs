@@ -135,3 +135,20 @@ test('an unresponsive transport times out and is aborted', async () => {
   assert.equal(result.reason, 'bridge_timeout')
   assert.equal(signal.aborted, true)
 })
+
+
+test('positive identity responses must match both requested references', async () => {
+  const valid = { status: 'FOUND', found: true, state: 'identified', identity_reference: 'i', consumer_reference: 'c' }
+  const client = new CoreBridgeClient(config, transport([
+    { ...valid, identity_reference: 'other' },
+    { ...valid, identity_reference: null },
+    { ...valid, consumer_reference: 'other' },
+    valid,
+  ]))
+  for (let index = 0; index < 3; index++) {
+    assert.deepEqual(await client.resolveIdentity('c', 'i'), {
+      status: 'UNAVAILABLE', reason: 'invalid_bridge_response',
+    })
+  }
+  assert.deepEqual(await client.resolveIdentity('c', 'i'), { status: 'FOUND', response: valid })
+})
