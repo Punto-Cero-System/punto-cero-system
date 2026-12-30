@@ -48,3 +48,39 @@ test('session queries transmit only their own credentials over mTLS', async () =
     rmSync(dir,{recursive:true,force:true})
   }
 })
+
+test('production Core configuration requires matching HTTPS origins and mutual TLS', () => {
+  const { getRuntimeCoreConfig } = require('../dist/runtime-composition')
+  const dir = mkdtempSync(join(tmpdir(), 'runtime-config-'))
+  const cert = join(dir, 'cert.pem'), key = join(dir, 'key.pem')
+  const settings = {
+    CORE_HTTP_ENVIRONMENT: 'production', CORE_HTTP_ENDPOINT: 'https://core.example.invalid/api/v1/ejecutar',
+    CORE_HTTP_VERSION: '1', CORE_HTTP_TIMEOUT: '5000', CORE_HTTP_ALLOW_INSECURE_LOOPBACK: 'false',
+    CORE_BRIDGE_URL: 'https://core.example.invalid', CORE_TLS_CA_FILE: cert,
+    CORE_TLS_SERVER_NAME: 'core.example.invalid', CORE_TLS_CLIENT_CERT_FILE: cert, CORE_TLS_CLIENT_KEY_FILE: key,
+  }
+  const saved = Object.fromEntries(Object.keys(settings).map(k => [k, process.env[k]]))
+  try {
+    execFileSync('openssl', ['req','-x509','-newkey','rsa:2048','-nodes','-days','1',
+      '-subj','/CN=core.example.invalid','-keyout',key,'-out',cert], {stdio:'ignore'})
+    Object.assign(process.env, settings)
+    assert.ok(getRuntimeCoreConfig())
+    for (const [name, value] of [
+      ['CORE_TLS_CLIENT_CERT_FILE', ''], ['CORE_TLS_CLIENT_KEY_FILE', ''],
+      ['CORE_HTTP_ALLOW_INSECURE_LOOPBACK', 'true'], ['CORE_BRIDGE_URL', ''],
+      ['CORE_BRIDGE_URL', 'https://other.example.invalid'], ['CORE_HTTP_VERSION', '2'],
+      ['CORE_HTTP_ENDPOINT', 'http://core.example.invalid/api/v1/ejecutar'],
+      ['CORE_BRIDGE_URL', 'https://core.example.invalid/other'],
+    ]) {
+      process.env[name] = value
+      assert.equal(getRuntimeCoreConfig(), undefined, name)
+      process.env[name] = settings[name]
+    }
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+    rmSync(dir,{recursive:true,force:true})
+  }
+})
