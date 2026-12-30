@@ -1,3 +1,4 @@
+import { createOneSessionResolution } from './one-session-resolution';
 import { governedCore } from './governed-core';
 import { openPersistence } from './postgres';
 import { createRuntimeConsumerEntryWithPersistence } from 'punto-cero-runtime-application/dist/composition/createRuntimeConsumerEntry';
@@ -54,6 +55,7 @@ export interface RuntimeComposition {
   > | undefined;
   coreClient: CoreClientImpl | undefined;
   governed?: ReturnType<typeof governedCore>;
+  resolveOneSession?: ReturnType<typeof createOneSessionResolution>;
   ready: boolean;
   gates: RuntimeProductionGates;
 }
@@ -443,6 +445,11 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
     coreClient: nextCoreClient,
     ready: false,
     governed,
+    resolveOneSession: governed && process.env.ONE_SESSION_VERIFIER_ORIGIN &&
+      (process.env.ONE_RUNTIME_SESSION_VERIFIER_SECRET?.length ?? 0) >= 32
+      ? createOneSessionResolution(process.env.ONE_SESSION_VERIFIER_ORIGIN,
+          process.env.ONE_RUNTIME_SESSION_VERIFIER_SECRET!, governed.canonicalIdentity)
+      : undefined,
     gates,
   };
 
