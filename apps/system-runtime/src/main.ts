@@ -187,6 +187,38 @@ async function handleExecuteQuery(
   }
 }
 
+// Development-only diagnostic; never issues credentials or grants admission.
+async function handleIdentityResolution(req: http.IncomingMessage, res: http.ServerResponse) {
+  if (process.env.CORE_HTTP_ENVIRONMENT !== 'development' ||
+      process.env.RUNTIME_IDENTITY_DIAGNOSTIC !== 'true' ||
+      req.socket.remoteAddress !== '127.0.0.1') {
+    sendJson(res, 404, { status: 'not_found' })
+    return
+  }
+  const auth = req.headersDistinct.authorization
+  const ids = req.headersDistinct['x-request-id']
+  if (auth?.length !== 1 || ids?.length !== 1 ||
+      req.headers['transfer-encoding'] !== undefined ||
+      (req.headers['content-length'] !== undefined && req.headers['content-length'] !== '0')) {
+    sendJson(res, 400, { status: 'invalid_request' })
+    return
+  }
+  const composition = getRuntimeComposition()
+  try {
+    const result = await composition.resolveOneSession?.(auth[0], ids[0])
+    if (composition !== getRuntimeComposition() || !result || result.status === 'unavailable') {
+      sendJson(res, 503, { status: 'identity_unavailable' })
+    } else if (result.status === 'rejected') {
+      sendJson(res, 401, { status: 'session_rejected' })
+    } else {
+      sendJson(res, 200, { status: 'verified', principalReference: result.principalReference,
+        sessionReference: result.sessionReference, expiresAt: result.expiresAt })
+    }
+  } catch {
+    sendJson(res, 503, { status: 'identity_unavailable' })
+  }
+}
+
 function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
   const url = req.url ?? '/'
   const method = req.method ?? 'GET'
@@ -212,6 +244,11 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
       artifact,
       environment: process.env.CORE_HTTP_ENVIRONMENT ?? 'unknown',
     })
+    return
+  }
+
+  if (method === 'POST' && url === '/runtime/identity/resolve') {
+    void handleIdentityResolution(req, res)
     return
   }
 
