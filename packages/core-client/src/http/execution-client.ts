@@ -1,4 +1,4 @@
-import type { CoreClientConfig, CoreExecutionSession } from '../types'
+import type { CoreClientConfig, CoreExecutionSession, CoreConsumerProofTransport } from '../types'
 import type { ExecutionRequestWire, ExecutionResultWire } from '../types/execution'
 import {
   CoreWireValidationError,
@@ -406,6 +406,7 @@ export class CoreHttpExecutionClient {
     requestId: string | null,
     body?: string,
     authorization?: string,
+    proof?: CoreConsumerProofTransport,
   ): Promise<{ status: number; headers: Record<string, string | string[] | undefined>; text: string }> {
     const nodeRequire = getNodeRequire()
     if (nodeRequire === undefined) {
@@ -422,6 +423,11 @@ export class CoreHttpExecutionClient {
         Accept: 'application/json',
       }
       if (authorization !== undefined) headers.Authorization = authorization
+      if (proof !== undefined) {
+        headers['X-Consumer-Nonce'] = proof.nonce
+        headers['X-Consumer-Issued-At'] = proof.issuedAt
+        headers['X-Consumer-Proof'] = proof.signature
+      }
       if (body !== undefined) {
         headers['Content-Type'] = 'application/json; charset=utf-8'
         headers['Content-Length'] = new TextEncoder().encode(body).length
@@ -540,8 +546,9 @@ export class CoreHttpExecutionClient {
     }
   }
 
-  async execute(request: ExecutionRequestWire, session?: CoreExecutionSession): Promise<ExecutionResultWire> {
-    const body = serializeExecutionRequest(request)
+  async execute(request: ExecutionRequestWire, session?: CoreExecutionSession, proof?: CoreConsumerProofTransport): Promise<ExecutionResultWire> {
+    let body = serializeExecutionRequest(request)
+    let endpoint = this.endpoint
     const requestId = validateExecutionInput(request)
     let authorization: string | undefined
     if (session !== undefined) {
@@ -553,13 +560,24 @@ export class CoreHttpExecutionClient {
       }
       authorization = session.authorization
     }
+    if (proof !== undefined) {
+      if (!authorization || !this.sessionTransport || typeof proof.body !== 'string' ||
+          !proof.body || new TextEncoder().encode(proof.body).length > MAX_HTTP_BODY_BYTES ||
+          !/^[A-Za-z0-9_-]{43}$/.test(proof.nonce) || !/^[1-9][0-9]{0,11}$/.test(proof.issuedAt) ||
+          !/^[A-Za-z0-9_-]{86}$/.test(proof.signature)) {
+        throw new CoreHttpConfigurationError('Invalid consumer proof transport binding')
+      }
+      body = proof.body
+      endpoint = new URL('/internal/v1/consumer/execute', this.endpoint.origin)
+    }
     const response = await this.requestNative(
-      this.endpoint,
+      endpoint,
       'POST',
       this.responseTimeout,
       requestId,
       body,
       authorization,
+      proof,
     )
 
     if (response.status !== 200) {

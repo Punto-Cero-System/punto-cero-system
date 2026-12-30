@@ -1,4 +1,4 @@
-import type { ConsumerCredential, ConsumerCredentialRepository, ConsumerProofInput } from './consumer-proof'
+import { sha256, type ConsumerCredential, type ConsumerCredentialRepository, type ConsumerProofInput } from './consumer-proof'
 
 export interface ProofPostgresClient {
   query(text: string, values: string[]): Promise<{ rowCount: number | null; rows: unknown[] }>
@@ -25,8 +25,8 @@ export class PostgresConsumerCredentialRepository implements ConsumerCredentialR
     // check at the insertion statement's snapshot. No process-local replay list.
     const result = await this.client.query(
       `INSERT INTO runtime.consumer_proof_nonces
-         (credential_reference, nonce, request_reference, signed_at)
-       SELECT credential_reference, $2, $3, to_timestamp($4::double precision)
+         (credential_reference, nonce, request_reference, signed_at, body_digest, authorization_digest, signature_digest)
+       SELECT credential_reference, $2, $3, to_timestamp($4::double precision), $9, $10, $11
        FROM runtime.consumer_credentials
        WHERE credential_reference=$1 AND state='active'
          AND public_key=$5 AND consumer_id=$6 AND audience=$7 AND approval_reference=$8
@@ -37,7 +37,7 @@ export class PostgresConsumerCredentialRepository implements ConsumerCredentialR
        ON CONFLICT (credential_reference, nonce) DO NOTHING
        RETURNING credential_reference`,
       [credential.credentialReference, input.nonce, input.requestId, input.issuedAt,
-        credential.publicKey, credential.consumerId, credential.audience, credential.approvalReference])
+        credential.publicKey, credential.consumerId, credential.audience, credential.approvalReference, input.bodyDigest, sha256(input.authorization), sha256(input.signature)])
     return result.rowCount === 1 && result.rows.length === 1
   }
 }

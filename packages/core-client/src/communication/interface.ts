@@ -1,5 +1,5 @@
 import type { ExecutionRequestWire, ExecutionResultWire } from '../types/execution'
-import type { CoreExecutionSession, Request, Response } from '../types'
+import type { CoreExecutionSession, CoreConsumerProofTransport, Request, Response } from '../types'
 
 /**
  * Communication Interface - Abstracción interna para comunicación con Core L1.
@@ -13,7 +13,7 @@ export interface CommunicationInterface {
   send<T>(request: Request): Promise<Response<T>>
 
   /** Ejecuta el contrato oficial de Core cuando el transporte lo soporta. */
-  executeCore?(request: ExecutionRequestWire, session?: CoreExecutionSession): Promise<ExecutionResultWire>
+  executeCore?(request: ExecutionRequestWire, session?: CoreExecutionSession, proof?: CoreConsumerProofTransport): Promise<ExecutionResultWire>
 
   /** Inicializa el transporte si requiere una comprobación de disponibilidad. */
   initialize?(): Promise<void>

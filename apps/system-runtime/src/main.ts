@@ -41,7 +41,7 @@ function sendJson(
   res.end(JSON.stringify({ ...body, timestamp: new Date().toISOString() }))
 }
 
-function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string, unknown>; bodyDigest: string }> {
+function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string, unknown>; bodyDigest: string; rawBody: string }> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
     let size = 0
@@ -60,7 +60,7 @@ function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string,
       if (size > limit) return
       try {
         const raw = Buffer.concat(chunks)
-        const text = new TextDecoder('utf-8', { fatal: true }).decode(raw)
+        const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw)
         if (text.length === 0) {
           reject(new Error('invalid_json'))
           return
@@ -70,7 +70,7 @@ function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string,
           reject(new Error('invalid_json'))
           return
         }
-        resolve({body: value as Record<string, unknown>, bodyDigest: sha256(raw)})
+        resolve({body: value as Record<string, unknown>, bodyDigest: sha256(raw), rawBody: text})
       } catch {
         reject(new Error('invalid_json'))
       }
@@ -94,10 +94,12 @@ async function handleExecuteQuery(
 
   let body: Record<string, unknown>
   let bodyDigest: string
+  let rawBody: string
   try {
     const parsed = await readJsonBody(req)
     body = parsed.body
     bodyDigest = parsed.bodyDigest
+    rawBody = parsed.rawBody
   } catch (error) {
     const message = error instanceof Error ? error.message : 'invalid_request'
     sendJson(res, message === 'request_too_large' ? 413 : 400, {
@@ -218,7 +220,7 @@ async function handleExecuteQuery(
             throw new ConsumerTrustValidationError('rejected', 'Consumer proof binding mismatch')
           }
           return undefined
-        }),
+        }, rawBody),
       )
       if (result.status !== 'verified') {
         sendJson(res, result.status === 'unavailable' ? 503 : 401,

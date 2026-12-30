@@ -23,6 +23,7 @@ test('consumer proof: four isolated application keys, persistent replay protecti
   assert.equal((await owner.query("SELECT to_regnamespace('runtime') IS NULL AS empty")).rows[0].empty,true)
   await owner.query(readFileSync(join(migrations,'0001_runtime_persistence.sql'),'utf8'))
   await owner.query(readFileSync(join(migrations,'0002_consumer_credentials.sql'),'utf8'))
+  await owner.query(readFileSync(join(migrations,'0003_consumer_proof_binding.sql'),'utf8'))
   const password=randomBytes(24).toString('hex')
   await owner.query("CREATE ROLE ci_proof_runtime LOGIN PASSWORD '"+password+"'")
   await owner.query('GRANT USAGE ON SCHEMA runtime TO ci_proof_runtime')
@@ -81,6 +82,8 @@ test('consumer proof: four isolated application keys, persistent replay protecti
   })))
   assert.ok(results.every((r,i)=>r.status==='verified' && r.value===records[i].id))
   for(const input of initialRequests) {
+    const binding=(await owner.query('SELECT body_digest, authorization_digest, signature_digest FROM runtime.consumer_proof_nonces WHERE credential_reference=$1 AND nonce=$2',[input.credentialReference,input.nonce])).rows[0]
+    assert.deepEqual(binding,{body_digest:input.bodyDigest,authorization_digest:sha256(input.authorization),signature_digest:sha256(input.signature)})
     assert.equal((await restarted.verify(input)).status,'rejected')
     assert.equal((await stage.validate(input)).status,'unavailable')
   }

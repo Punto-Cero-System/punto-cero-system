@@ -1,6 +1,7 @@
 import type { ConsumerProofAuthority } from './consumer-proof';
 import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator } from './consumer-proof-context';
 import { createOneSessionResolution } from './one-session-resolution';
+import { requireCoreConsumerProof } from './consumer-proof-context';
 import { requireExecutionSession } from './execution-session';
 import { governedCore } from './governed-core';
 import { openPersistence } from './postgres';
@@ -415,7 +416,7 @@ export async function initializeRuntimeComposition(): Promise<RuntimeComposition
           async executeCore(request) {
             if (!governed) throw new Error('Governed Core unavailable');
             const session = requireExecutionSession(request);
-            const result = await nextCoreClient.executeCore(request, session);
+            const result = await nextCoreClient.executeCore(request, session, requireCoreConsumerProof(request, session));
             if (!await governed.verifyEvidence(result, session.authorization, session.requestId)) {
               throw new Error('Core evidence unavailable');
             }

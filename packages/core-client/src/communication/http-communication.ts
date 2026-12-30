@@ -1,6 +1,6 @@
 import { CoreCommunicationModeError, CoreClientExecutionError } from '../errors'
 import { CoreHttpExecutionClient } from '../http'
-import type { CoreClientConfig, CoreExecutionSession, ExecutionRequestWire, ExecutionResultWire, Request, Response } from '../types'
+import type { CoreClientConfig, CoreExecutionSession, CoreConsumerProofTransport, ExecutionRequestWire, ExecutionResultWire, Request, Response } from '../types'
 import type { CommunicationInterface } from './interface'
 
 export class CoreHttpCommunication implements CommunicationInterface {
@@ -26,14 +26,14 @@ export class CoreHttpCommunication implements CommunicationInterface {
     )
   }
 
-  async executeCore(request: ExecutionRequestWire, session?: CoreExecutionSession): Promise<ExecutionResultWire> {
+  async executeCore(request: ExecutionRequestWire, session?: CoreExecutionSession, proof?: CoreConsumerProofTransport): Promise<ExecutionResultWire> {
     if (this.closed || !this.initialized) {
       throw new CoreClientExecutionError(
         'HTTP Core communication has not been initialized',
         'NOT_CONNECTED',
       )
     }
-    return this.executionClient.execute(request, session)
+    return this.executionClient.execute(request, session, proof)
   }
 
   async close(): Promise<void> {

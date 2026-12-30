@@ -26,6 +26,14 @@ export interface CoreExecutionSession {
   readonly requestId: string
 }
 
+/** Exact original application-signed envelope, in memory for a single request. */
+export interface CoreConsumerProofTransport {
+  readonly body: string
+  readonly nonce: string
+  readonly issuedAt: string
+  readonly signature: string
+}
+
 export type CoreTransportMode = 'internal' | 'http'
 export type CoreClientEnvironment = 'test' | 'development' | 'production'
 
