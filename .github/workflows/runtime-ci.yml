@@ -31,3 +31,6 @@ jobs:
 
       - name: Verify session query isolation over mutual TLS
         run: node --test apps/system-runtime/test/session-queries.test.cjs
+
+      - name: Verify canonical workspace query
+        run: node --test apps/system-runtime/test/session-workspace-query.test.cjs
