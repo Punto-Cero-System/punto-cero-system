@@ -219,7 +219,10 @@ export function getRuntimeCoreConfig(): CoreClientConfig | undefined {
     && (
       !caFile
       || !serverName
-      || (clientCertFile !== undefined) !== (clientKeyFile !== undefined)
+      || !clientCertFile
+      || !clientKeyFile
+      || allowInsecureLoopback
+      || !process.env.CORE_BRIDGE_URL
     )
   ) {
     return undefined;
