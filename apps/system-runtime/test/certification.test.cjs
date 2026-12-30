@@ -45,6 +45,7 @@ function request(method, path, body) {
 }
 
 function clearCoreEnvironment() {
+  delete process.env.CORE_BRIDGE_URL;
   delete process.env.CORE_HTTP_ENDPOINT;
   delete process.env.CORE_HTTP_VERSION;
   delete process.env.CORE_HTTP_TIMEOUT;
@@ -131,6 +132,7 @@ test('production Core configuration requires CA, server name and paired client c
   t.mock.method(fs, 'readFileSync', () => 'BEGIN CERTIFICATE\nBEGIN PRIVATE KEY');
   const base = {
     CORE_HTTP_ENDPOINT: 'https://core.example.com',
+    CORE_BRIDGE_URL: 'https://core.example.com',
     CORE_HTTP_VERSION: '1',
     CORE_HTTP_ENVIRONMENT: 'production',
     CORE_TLS_CA_FILE: 'ca.pem',
@@ -156,6 +158,10 @@ test('production Core configuration requires CA, server name and paired client c
       CORE_TLS_CLIENT_KEY_FILE: 'key.pem',
     });
     assert.equal(getRuntimeCoreConfig()?.tls?.rejectUnauthorized, true);
+    process.env.CORE_BRIDGE_URL = 'https://other.example.com';
+    assert.equal(getRuntimeCoreConfig(), undefined);
+    delete process.env.CORE_BRIDGE_URL;
+    assert.equal(getRuntimeCoreConfig(), undefined);
   } finally {
     clearCoreEnvironment();
   }

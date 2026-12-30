@@ -17,6 +17,21 @@ interface Pool extends ProofPostgresClient {
 }
 const { Pool } = require('pg') as { Pool: new (options: object) => Pool }
 
+// Bind the signed-request schema and check the application role without
+// consuming a nonce. The enclosing readiness transaction always rolls back.
+export async function verifyConsumerProofStorage(client: RuntimePostgresClient): Promise<void> {
+  await client.query(
+    `INSERT INTO runtime.consumer_proof_nonces
+       (credential_reference, nonce, request_reference, signed_at,
+        body_digest, authorization_digest, signature_digest)
+     SELECT credential_reference, consumer_id, audience, valid_from,
+            public_key, approval_reference, state
+     FROM runtime.consumer_credentials
+     WHERE false AND valid_until > valid_from AND scopes IS NOT NULL AND capabilities IS NOT NULL
+     ON CONFLICT (credential_reference, nonce) DO NOTHING
+     RETURNING credential_reference`, [])
+}
+
 export function openPersistence(env: NodeJS.ProcessEnv) {
   const urlFile = env.RUNTIME_DATABASE_URL_FILE
   if (urlFile !== undefined && (!urlFile.trim() || env.RUNTIME_DATABASE_URL !== undefined)) {
@@ -49,6 +64,7 @@ export function openPersistence(env: NodeJS.ProcessEnv) {
     let clean = false
     try {
       await client.query('BEGIN', [])
+      if (audience !== undefined) await verifyConsumerProofStorage(client)
       const repository = new PostgresRuntimePersistence(client)
       const executionId = randomUUID()
       const createdAt = new Date().toISOString()
