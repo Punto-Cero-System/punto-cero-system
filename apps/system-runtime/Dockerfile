@@ -15,18 +15,17 @@ RUN --mount=type=secret,id=roots --mount=type=cache,id=runtime-pnpm-store,target
 
 RUN pnpm --filter punto-cero-system-runtime... build
 
-FROM base AS runtime
+RUN --mount=type=secret,id=roots --mount=type=cache,id=runtime-pnpm-store,target=/pnpm/store \
+    if [ -f /run/secrets/roots ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/roots; fi; pnpm --filter punto-cero-system-runtime deploy --prod --legacy --store-dir=/pnpm/store /out
 
-ENV NODE_ENV=production
-ENV RUNTIME_HOST=0.0.0.0
-ENV RUNTIME_PORT=3456
-
+FROM scratch AS runtime
+COPY --from=base /lib/ld-musl-*.so.1 /lib/
+COPY --from=base /usr/lib/libstdc++.so.6* /usr/lib/libgcc_s.so.1 /usr/lib/
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+COPY --from=base /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+ENV NODE_ENV=production RUNTIME_HOST=0.0.0.0 RUNTIME_PORT=3456
 WORKDIR /app
-
-COPY --from=build --chown=node:node /app /app
-
-USER node
-
+COPY --from=build --chown=1000:1000 /out/ /app/
+USER 1000:1000
 EXPOSE 3456
-
-CMD ["node", "apps/system-runtime/dist/main.js"]
+CMD ["/usr/local/bin/node", "dist/main.js"]
