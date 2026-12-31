@@ -20,3 +20,7 @@
 **/*.pfx
 **/certs
 **/secrets
+
+# Render injects runtime secret files into the build context as well.
+pcs-*.secret
+**/pcs-*.secret
