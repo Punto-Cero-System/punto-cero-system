@@ -1,0 +1,201 @@
+name: Staging 05B Runtime PostgreSQL isolated rehearsal
+on:
+  push:
+    branches: [development/render-staging-05b-runtime-db]
+    paths: ['.github/workflows/render-staging-05b-runtime-db.yml']
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      SOURCE_SHA: dae02e93d17cbf4610fe5682c8997b6d52633b8a
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: dae02e93d17cbf4610fe5682c8997b6d52633b8a
+          persist-credentials: false
+      - name: Verify exact public SQL inputs and start non-networked PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          cd packages/runtime-infrastructure/migrations
+          test "$(git hash-object 0001_runtime_persistence.sql)" = 6b5f3666f0ba1e50d7b15719688a89b68175a2f2
+          test "$(git hash-object 0002_consumer_credentials.sql)" = c3d24d5983741e3397aa40996d07ac468a9fb0fb
+          test "$(git hash-object 0003_consumer_proof_binding.sql)" = b65c22080a80ea47cd3363867cd5a1d8ac8dadf5
+          docker pull --platform linux/amd64 postgres:17
+          BASE="$(docker image inspect --format '{{index .RepoDigests 0}}' postgres:17)"
+          [[ "$BASE" =~ @sha256:[0-9a-f]{64}$ ]]
+          echo "POSTGRES_DIAGNOSTIC_BASE=$BASE"
+          SYNTHETIC_PASSWORD="$(openssl rand -hex 24)"
+          docker run -d --name pcs-05b-db --network none -e POSTGRES_PASSWORD="$SYNTHETIC_PASSWORD" -e POSTGRES_DB=pcs_runtime_rehearsal "$BASE" >/dev/null
+          unset SYNTHETIC_PASSWORD
+          for i in $(seq 1 60); do
+            if docker exec -u postgres pcs-05b-db pg_isready -d pcs_runtime_rehearsal >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec -u postgres pcs-05b-db pg_isready -d pcs_runtime_rehearsal
+          docker inspect --format '{{.HostConfig.NetworkMode}} {{json .HostConfig.PortBindings}}' pcs-05b-db
+          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' pcs-05b-db)" = none
+          docker exec -u postgres pcs-05b-db psql -X -At -v ON_ERROR_STOP=1 -d pcs_runtime_rehearsal -c "SELECT current_setting('server_version')"
+          for file in 0001_runtime_persistence.sql 0002_consumer_credentials.sql 0003_consumer_proof_binding.sql; do
+            docker exec -i -u postgres pcs-05b-db psql -X -v ON_ERROR_STOP=1 -d pcs_runtime_rehearsal < "$file"
+            echo "MIGRATION_PASS=$file"
+          done
+      - name: Validate least privilege, constraints and history with synthetic rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i -u postgres pcs-05b-db psql -X -v ON_ERROR_STOP=1 -d pcs_runtime_rehearsal <<'SQL'
+          CREATE ROLE pcs_runtime_test NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+          GRANT USAGE ON SCHEMA runtime TO pcs_runtime_test;
+          GRANT SELECT ON ALL TABLES IN SCHEMA runtime TO pcs_runtime_test;
+          GRANT INSERT ON runtime.runtime_executions, runtime.runtime_state_transitions, runtime.runtime_audit_records, runtime.runtime_evidence_references, runtime.consumer_proof_nonces TO pcs_runtime_test;
+          GRANT UPDATE ON runtime.runtime_executions TO pcs_runtime_test;
+          DO $$
+          DECLARE n text; p text; expected boolean;
+          BEGIN
+            IF (SELECT count(*) FROM pg_tables WHERE schemaname='runtime') <> 6 THEN RAISE EXCEPTION 'Unexpected table count'; END IF;
+            FOR n IN SELECT tablename FROM pg_tables WHERE schemaname='runtime' LOOP
+              FOREACH p IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] LOOP
+                expected := p = 'SELECT' OR (p = 'INSERT' AND n <> 'consumer_credentials') OR (p='UPDATE' AND n='runtime_executions');
+                IF has_table_privilege('pcs_runtime_test','runtime.'||n,p) IS DISTINCT FROM expected THEN
+                  RAISE EXCEPTION 'Privilege mismatch % %',n,p;
+                END IF;
+              END LOOP;
+            END LOOP;
+            IF has_schema_privilege('pcs_runtime_test','runtime','CREATE') THEN RAISE EXCEPTION 'Unexpected schema CREATE'; END IF;
+          END $$;
+          SELECT 'ROLE_MATRIX_PASS=42';
+          INSERT INTO runtime.consumer_credentials(credential_reference,consumer_id,audience,public_key,approval_reference,scopes,capabilities,state,valid_from,valid_until)
+          VALUES ('fixture-key','fixture-consumer','fixture-audience',repeat('A',59),'fixture-approval',ARRAY['runtime.execute'],ARRAY[]::text[],'active','2026-01-01T00:00:00Z','2027-01-01T00:00:00Z');
+          SET ROLE pcs_runtime_test;
+          INSERT INTO runtime.runtime_executions VALUES ('fixture-execution','fixture-consumer','fixture-op','REQUEST_RECEIVED','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
+          UPDATE runtime.runtime_executions SET state='UNTRUSTED_CONTEXT_RECEIVED',updated_at='2026-01-02T00:00:01Z' WHERE execution_id='fixture-execution';
+          INSERT INTO runtime.runtime_state_transitions VALUES ('fixture-transition','fixture-execution','REQUEST_RECEIVED','UNTRUSTED_CONTEXT_RECEIVED','fixture-result','2026-01-02T00:00:01Z');
+          INSERT INTO runtime.runtime_evidence_references VALUES ('fixture-evidence','fixture-execution','fixture-external','fixture-provider','fixture-status','2026-01-02T00:00:01Z');
+          INSERT INTO runtime.runtime_audit_records VALUES ('fixture-audit','fixture-execution','fixture-event','{}','2026-01-02T00:00:01Z');
+          INSERT INTO runtime.consumer_proof_nonces(credential_reference,nonce,request_reference,signed_at,accepted_at,body_digest,authorization_digest,signature_digest)
+          VALUES ('fixture-key',repeat('B',43),'fixture-request','2026-01-02T00:00:00Z','2026-01-02T00:00:01Z',repeat('1',64),repeat('2',64),repeat('3',64));
+          DO $$
+          BEGIN
+            BEGIN
+              INSERT INTO runtime.consumer_proof_nonces SELECT * FROM runtime.consumer_proof_nonces WHERE credential_reference='fixture-key';
+              RAISE EXCEPTION 'Duplicate nonce accepted';
+            EXCEPTION WHEN unique_violation THEN NULL; END;
+            BEGIN
+              INSERT INTO runtime.consumer_proof_nonces(credential_reference,nonce,request_reference,signed_at,body_digest)
+              VALUES ('fixture-key',repeat('C',43),'fixture-request-2',now(),repeat('1',64));
+              RAISE EXCEPTION 'Partial digest accepted';
+            EXCEPTION WHEN check_violation THEN NULL; END;
+            BEGIN
+              INSERT INTO runtime.runtime_state_transitions VALUES ('fixture-bad','missing','a','b','fixture-result',now());
+              RAISE EXCEPTION 'Orphan accepted';
+            EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+            BEGIN
+              INSERT INTO runtime.runtime_audit_records VALUES ('fixture-bad','fixture-execution','fixture-event','{"bad":true}',now());
+              RAISE EXCEPTION 'Nonempty audit metadata accepted';
+            EXCEPTION WHEN check_violation THEN NULL; END;
+            BEGIN
+              UPDATE runtime.consumer_credentials SET state='revoked';
+              RAISE EXCEPTION 'Role modified credential';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+            BEGIN
+              DELETE FROM runtime.runtime_executions WHERE execution_id='fixture-execution';
+              RAISE EXCEPTION 'Role deleted history';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          RESET ROLE;
+          UPDATE runtime.consumer_credentials SET state='revoked' WHERE credential_reference='fixture-key';
+          DO $$
+          DECLARE denied boolean;
+          BEGIN
+            denied := false;
+            BEGIN UPDATE runtime.consumer_credentials SET state='active' WHERE credential_reference='fixture-key';
+            EXCEPTION WHEN raise_exception THEN denied := true; END;
+            IF NOT denied THEN RAISE EXCEPTION 'Revoked key reactivated'; END IF;
+            denied := false;
+            BEGIN UPDATE runtime.consumer_proof_nonces SET request_reference='other' WHERE credential_reference='fixture-key';
+            EXCEPTION WHEN raise_exception THEN denied := true; END;
+            IF NOT denied THEN RAISE EXCEPTION 'Nonce history mutated'; END IF;
+            denied := false;
+            BEGIN DELETE FROM runtime.runtime_audit_records WHERE audit_id='fixture-audit';
+            EXCEPTION WHEN raise_exception THEN denied := true; END;
+            IF NOT denied THEN RAISE EXCEPTION 'Audit history deleted'; END IF;
+            denied := false;
+            BEGIN DELETE FROM runtime.runtime_executions WHERE execution_id='fixture-execution';
+            EXCEPTION WHEN raise_exception THEN denied := true; END;
+            IF NOT denied THEN RAISE EXCEPTION 'Execution history deleted'; END IF;
+          END $$;
+          SELECT 'NEGATIVE_CONSTRAINT_AND_HISTORY_PASS=10';
+          SQL
+      - name: Reapply must fail safely; backup, restart and restore into separate database
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pcs-05b"
+          mkdir -m 700 "$work"
+          fingerprint() {
+            local db="$1"
+            docker exec -i -u postgres pcs-05b-db psql -X -qAt -v ON_ERROR_STOP=1 -d "$db" <<'SQL' | sha256sum | cut -d' ' -f1
+          SELECT 'audit:'||row_to_json(t)::text FROM runtime.runtime_audit_records t ORDER BY audit_id;
+          SELECT 'credential:'||row_to_json(t)::text FROM runtime.consumer_credentials t ORDER BY credential_reference;
+          SELECT 'nonce:'||row_to_json(t)::text FROM runtime.consumer_proof_nonces t ORDER BY credential_reference,nonce;
+          SELECT 'evidence:'||row_to_json(t)::text FROM runtime.runtime_evidence_references t ORDER BY evidence_reference_id;
+          SELECT 'execution:'||row_to_json(t)::text FROM runtime.runtime_executions t ORDER BY execution_id;
+          SELECT 'transition:'||row_to_json(t)::text FROM runtime.runtime_state_transitions t ORDER BY transition_id;
+          SQL
+          }
+          before="$(fingerprint pcs_runtime_rehearsal)"
+          for file in packages/runtime-infrastructure/migrations/*.sql; do
+            case "$file" in
+              */0001_runtime_persistence.sql|*/0002_consumer_credentials.sql|*/0003_consumer_proof_binding.sql) ;;
+              *) continue ;;
+            esac
+            if docker exec -i -u postgres pcs-05b-db psql -X -v ON_ERROR_STOP=1 -d pcs_runtime_rehearsal < "$file" > "$work/reapply.log" 2>&1; then
+              echo "Unexpected successful reapply"; exit 1
+            fi
+            grep -q 'already exists' "$work/reapply.log"
+            echo "REAPPLY_BLOCKED=$(basename "$file")"
+          done
+          test "$(fingerprint pcs_runtime_rehearsal)" = "$before"
+          docker exec -u postgres pcs-05b-db pg_dump -Fc -d pcs_runtime_rehearsal > "$work/runtime.dump"
+          test -s "$work/runtime.dump"
+          docker restart pcs-05b-db >/dev/null
+          for i in $(seq 1 60); do
+            if docker exec -u postgres pcs-05b-db pg_isready -d pcs_runtime_rehearsal >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(fingerprint pcs_runtime_rehearsal)" = "$before"
+          echo "RESTART_FINGERPRINT_PASS=$before"
+          docker exec -u postgres pcs-05b-db createdb pcs_runtime_restored
+          docker exec -i -u postgres pcs-05b-db pg_restore --exit-on-error -d pcs_runtime_restored < "$work/runtime.dump"
+          test "$(fingerprint pcs_runtime_restored)" = "$before"
+          docker exec -i -u postgres pcs-05b-db psql -X -v ON_ERROR_STOP=1 -d pcs_runtime_restored <<'SQL'
+          DO $$
+          DECLARE denied boolean;
+          BEGIN
+            IF NOT EXISTS (SELECT FROM runtime.consumer_credentials WHERE credential_reference='fixture-key' AND state='revoked') THEN RAISE EXCEPTION 'Revocation not restored'; END IF;
+            IF NOT has_table_privilege('pcs_runtime_test','runtime.consumer_proof_nonces','INSERT') OR has_table_privilege('pcs_runtime_test','runtime.consumer_credentials','UPDATE') THEN RAISE EXCEPTION 'Role grants not restored'; END IF;
+            BEGIN
+              INSERT INTO runtime.consumer_proof_nonces SELECT * FROM runtime.consumer_proof_nonces WHERE credential_reference='fixture-key';
+              RAISE EXCEPTION 'Replay accepted after restore';
+            EXCEPTION WHEN unique_violation THEN NULL; END;
+            denied := false;
+            BEGIN UPDATE runtime.consumer_credentials SET state='active' WHERE credential_reference='fixture-key';
+            EXCEPTION WHEN raise_exception THEN denied := true; END;
+            IF NOT denied THEN RAISE EXCEPTION 'Revocation guard not restored'; END IF;
+          END $$;
+          SELECT 'RESTORED_REPLAY_REVOCATION_GRANT_PASS';
+          SQL
+          echo "RESTORE_FINGERPRINT_PASS=$before"
+          echo "RELEASE=HOLD (public Runtime subset only; no Core/Mongo/TLS or real data)"
+      - name: Discard all temporary diagnostic data
+        if: always()
+        shell: bash
+        run: |
+          docker rm -fv pcs-05b-db >/dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/pcs-05b"
