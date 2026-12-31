@@ -1,0 +1,7 @@
+# E · Runtime · PARTIAL
+
+El historial recuperado contiene el informe 36. No se localizaron matrices oficiales numeradas 37–47 en las referencias disponibles de System. La aceptación por número queda BLOCKED. El propietario debe aportar la referencia exacta para contrastar las once fases sin redefinirlas.
+
+Se ejecutó pnpm test --force --concurrency=2 con 36 tareas satisfactorias. Algunas tareas son de construcción o declarativas. El portal pasó TypeScript y Vite. Los casos de 05D usaron autenticación nativa de One, sesión, identidad, firma de consumidor, adaptador universal, contexto organizacional, Workspace, licencia, capability, entitlement, decisión de prueba y ejecución de Core. Se compararon ID de ejecución y siete referencias ordenadas en cada una de ocho respuestas positivas. La respuesta pasó por el cliente de One dentro del contenedor. No se acredita experiencia de navegador ni una traza individual firmada por cada autoridad.
+
+La caída de Runtime dejó al cliente sin conexión. La recuperación aceptó una solicitud nueva. La colisión simultánea produjo un único recibo durable por clave en el ensayo confirmado. En otras series bajo carga se observó 502 con persistencia. Antes de reintentar se debe consultar la reconciliación de Core por referencia, instrumentar la etapa que falló sin incluir datos de usuario y verificar el efecto en el dominio correspondiente. No se introdujo reintento ciego.
