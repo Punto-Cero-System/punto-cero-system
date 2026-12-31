@@ -1,0 +1,170 @@
+name: Staging 05C public One Runtime proof interoperability
+on:
+  push:
+    branches: [development/render-staging-05c-proof-interop]
+    paths: ['.github/workflows/render-staging-05c-proof-interop.yml']
+permissions:
+  contents: read
+jobs:
+  interoperability:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact public Runtime
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: dae02e93d17cbf4610fe5682c8997b6d52633b8a
+          persist-credentials: false
+          path: system
+      - name: Check out exact public One
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Punto-Cero-System/punto-cero-one
+          ref: 6c580fd2da5187e286783ac30f380aecd4bc4b8b
+          persist-credentials: false
+          path: one
+      - name: Validate source hashes and install exact One dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C system rev-parse HEAD)" = dae02e93d17cbf4610fe5682c8997b6d52633b8a
+          test "$(git -C one rev-parse HEAD)" = 6c580fd2da5187e286783ac30f380aecd4bc4b8b
+          test "$(git -C system hash-object apps/system-runtime/src/consumer-proof.ts)" = 386d9ebb6d73c223a58ed50170272a8064feb97e
+          test "$(git -C one hash-object backend/services/runtime_consumer_client.py)" = 0243c2267ef72a2e69779be9e7fc252a9f3c3f0b
+          test "$(git -C one hash-object backend/auth.py)" = a9dc2f82bef81b00ec54ec5919f1ec1de051f8ab
+          test "$(git -C one hash-object backend/requirements_local.txt)" = 3cc6cc4a0ceab9fae2065919239177b07898a152
+          WORK="$RUNNER_TEMP/pcs-proof-05c"
+          mkdir -m 700 "$WORK"
+          python3.12 -m venv "$WORK/venv"
+          "$WORK/venv/bin/python" -m pip install --disable-pip-version-check --no-cache-dir -r one/backend/requirements_local.txt
+          "$WORK/venv/bin/python" -m pip check
+          cp system/apps/system-runtime/src/consumer-proof.ts "$WORK/consumer-proof.mts"
+      - name: One signs with real client and verifies native session rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/pcs-proof-05c"
+          export WORK
+          PYTHONPATH="$GITHUB_WORKSPACE/one/backend" "$WORK/venv/bin/python" - <<'PY'
+          import asyncio, base64, json, os, pathlib, secrets, ssl
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+          from auth import create_access_token, access_token_fingerprint
+          from fastapi import HTTPException
+          from services.runtime_consumer_client import RuntimeConsumerClient, CanonicalSessionBinding
+
+          os.environ.pop("JWT_SECRET_FILE", None)
+          os.environ["JWT_SECRET"] = secrets.token_hex(32)
+          class Collection:
+              def __init__(self, result): self.result=result
+              async def find_one(self, *args, **kwargs): return self.result
+          class DB:
+              def __init__(self, *, revoked=False, missing=False):
+                  self.revoked_access_tokens = Collection({"fixture": True} if revoked else None)
+                  self.users = Collection(None if missing else {"id":"fixture-native"})
+          async def main():
+              key=Ed25519PrivateKey.generate()
+              client=RuntimeConsumerClient(origin="https://example.invalid",audience="fixture-audience",
+                    credential_reference="fixture-key",key=key,tls_context=ssl.create_default_context())
+              token=create_access_token("fixture-native","fixture@example.invalid","fixture")
+              binding=CanonicalSessionBinding("fixture-native","fixture-canonical",access_token_fingerprint(token))
+              kwargs=dict(token=token,binding=binding,action="fixture.action",capability="fixture.capability",
+                          payload={"synthetic":"interoperability"},request_id="1"*32)
+              prepared=await client.prepare_execution(DB(),**kwargs)
+              # Negative cases must be rejected before emitting a signed envelope.
+              rejected=0
+              for db, params in [(DB(revoked=True),kwargs),(DB(missing=True),kwargs),
+                               (DB(),dict(kwargs,binding=CanonicalSessionBinding("wrong","fixture-canonical",binding.session_reference))),
+                               (DB(),dict(kwargs,request_id="INVALID")),
+                               (DB(),dict(kwargs,token="invalid"))]:
+                  try: await client.prepare_execution(db,**params)
+                  except (ValueError,HTTPException): rejected+=1
+                  else: raise AssertionError("Unsafe signing accepted")
+              assert rejected==5
+              public=base64.urlsafe_b64encode(key.public_key().public_bytes(Encoding.DER,PublicFormat.SubjectPublicKeyInfo)).decode().rstrip("=")
+              target=pathlib.Path(os.environ["WORK"])/"fixture.json"
+              fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+              with os.fdopen(fd,"w") as f:
+                  json.dump({"body":base64.b64encode(prepared.body).decode(),"headers":prepared.headers,
+                     "publicKey":public},f)
+              print("ONE_REAL_SIGNER_PASS NATIVE_SESSION_NEGATIVES=5")
+          asyncio.run(main())
+          PY
+      - name: Runtime verifies actual One signature and rejects tampering and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/pcs-proof-05c"
+          cat > "$WORK/verify.mjs" <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFileSync } from 'node:fs'
+          import { ConsumerProofAuthority, readConsumerProofHeaders, sha256 } from './consumer-proof.mts'
+          const fixture=JSON.parse(readFileSync('/work/fixture.json','utf8'))
+          const body=Buffer.from(fixture.body,'base64')
+          const payload=JSON.parse(body.toString('utf8'))
+          const h=fixture.headers
+          const rawHeaders=Object.fromEntries(Object.entries(h).map(([k,v])=>[k.toLowerCase(),[v]]))
+          const proof=readConsumerProofHeaders(rawHeaders)
+          assert(proof)
+          assert.equal(payload.requestId,h['X-Request-ID'])
+          const input={...proof,requestId:payload.requestId,consumerId:payload.consumerId,
+             credentialReference:payload.credentialReference,authorization:h.Authorization,bodyDigest:sha256(body)}
+          const credential={credentialReference:'fixture-key',consumerId:'punto-cero-one',audience:'fixture-audience',
+             publicKey:fixture.publicKey,approvalReference:'fixture-approval',scopes:['runtime.execute'],capabilities:['fixture.capability']}
+          function repo(overrides={}) {
+            const spent=new Set()
+            return {spent, async findActive(){return credential}, async claimNonce(c,p){
+              const id=c.credentialReference+':'+p.nonce
+              if(spent.has(id))return false
+              spent.add(id);return true
+            },...overrides}
+          }
+          const r=repo(), authority=new ConsumerProofAuthority(r,'fixture-audience')
+          // Fix verifier wall clock to the signed timestamp solely for deterministic unit test.
+          const originalNow=Date.now
+          Date.now=()=>Number(input.issuedAt)*1000+1000
+          try {
+            const ok=await authority.verify(input)
+            assert.equal(ok.status,'verified');assert.equal(ok.principal.consumerId,'punto-cero-one')
+            assert.equal(ok.principal.trustStatus,'trusted');assert.equal(r.spent.size,1)
+            assert.equal((await authority.verify(input)).status,'rejected')
+            let negative=1
+            for(const delta of [{bodyDigest:sha256(Buffer.concat([body,Buffer.from(' ')]))},
+                {authorization:'Bearer changed.token.input'},{requestId:'changed'},
+                {consumerId:'other-consumer'},{credentialReference:'other-key'},
+                {signature:'not-a-signature'},{nonce:'invalid'}]){
+              const next=repo()
+              assert.equal((await new ConsumerProofAuthority(next,'fixture-audience').verify({...input,...delta})).status,'rejected')
+              assert.equal(next.spent.size,0);negative++
+            }
+            for(const [overrides,audience,expected] of [
+              [{findActive:async()=>null},'fixture-audience','rejected'],
+              [{findActive:async()=>({...credential,scopes:[]})},'fixture-audience','rejected'],
+              [{findActive:async()=>{throw Error('fixture outage')}},'fixture-audience','unavailable'],
+              [{claimNonce:async()=>{throw Error('fixture outage')}},'fixture-audience','unavailable'],
+              [{},'wrong-audience','rejected']]){
+                const next=repo(overrides)
+                assert.equal((await new ConsumerProofAuthority(next,audience).verify(input)).status,expected)
+                assert.equal(next.spent.size,0);negative++
+            }
+            Date.now=()=>Number(input.issuedAt)*1000+61000
+            const expired=repo()
+            assert.equal((await new ConsumerProofAuthority(expired,'fixture-audience').verify(input)).status,'rejected')
+            assert.equal(expired.spent.size,0);negative++
+            const dup={...rawHeaders,'x-consumer-proof':[proof.signature,proof.signature]}
+            assert.equal(readConsumerProofHeaders(dup),undefined);negative++
+            const missing={...rawHeaders};delete missing['x-consumer-nonce']
+            assert.equal(readConsumerProofHeaders(missing),undefined);negative++
+            assert.equal(negative,16)
+            console.log('RUNTIME_REAL_VERIFIER_PASS NEGATIVE_PROOF_CASES='+negative)
+          } finally {Date.now=originalNow}
+          console.log('RELEASE=HOLD (in-memory credential repository, synthetic sessions, no HTTP/TLS or Core authority)')
+          JS
+          NODE_BASE='node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f'
+          docker pull --platform linux/amd64 "$NODE_BASE"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -v "$WORK:/work:ro" --entrypoint node "$NODE_BASE" --experimental-transform-types /work/verify.mjs
+      - name: Discard all synthetic material
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/pcs-proof-05c"
