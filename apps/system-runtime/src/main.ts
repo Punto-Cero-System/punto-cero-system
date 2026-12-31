@@ -1,3 +1,4 @@
+import { ExecutionCapacity } from './execution-capacity'
 import { createServer as createHttpsServer } from 'node:https'
 import { readFileSync } from 'node:fs'
 import { withinAdmission } from './governed-authorities'
@@ -83,6 +84,8 @@ function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string,
     req.on('error', () => reject(new Error('request_read_failed')))
   })
 }
+
+const executionCapacity = new ExecutionCapacity(5, 20000)
 
 async function handleExecuteQuery(
   req: http.IncomingMessage,
@@ -181,6 +184,8 @@ async function handleExecuteQuery(
     operation: runtimeOperation,
   }
 
+  const started = Date.now()
+  let slot = false
   try {
     const adapter = composition.universalAdapter
     const dispatch = () => adapter.execute(integrationRequest)
@@ -209,6 +214,17 @@ async function handleExecuteQuery(
       if (!proofAuthority) {
         sendJson(res, 503, { status: 'consumer_trust_unavailable' })
         return
+      }
+      if (!proofDiagnostic) {
+        slot = await executionCapacity.acquire()
+        if (!slot) {
+          sendJson(res, 429, {status: 'runtime_busy', admitted: false})
+          return
+        }
+        if (res.destroyed || composition !== getRuntimeComposition() || !composition.ready) {
+          if (!res.destroyed) sendJson(res, 503, {status: 'composition_not_ready'})
+          return
+        }
       }
       const result = await withVerifiedExecutionSession(
         composition.resolveOneSession, auth[0], ids[0], integrationRequest.principalReference,
@@ -283,10 +299,19 @@ async function handleExecuteQuery(
       return
     }
 
+    const correlation = sha256(requestId)
+    const reason = error instanceof Error && error.message === 'Core evidence unavailable'
+      ? 'evidence' : error instanceof Error && error.name === 'CoreHttpTransportError'
+        ? ('kind' in error && error.kind === 'timeout' ? 'timeout' : 'connection')
+        : error instanceof Error && error.name === 'CoreHttpStatusError' ? 'http' : 'dispatch'
+    console.warn(JSON.stringify({event: 'execution_unconfirmed', correlation, reason, elapsedMs: Date.now() - started}))
     sendJson(res, 502, {
+      correlation, outcome: 'unknown', retryable: false,
       status: 'core_execution_failed',
       message: 'Core execution failed',
     })
+  } finally {
+    if (slot) executionCapacity.release()
   }
 }
 

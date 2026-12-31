@@ -32,6 +32,15 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 const ref = (value: unknown): value is string => typeof value === 'string' && /^[!-~]{1,256}$/.test(value)
 
 // Only the governed v1 listener shares execution, probes and private queries.
+// Retry only the authenticated read. The operation itself may already be durable.
+export async function confirmEvidence(read: CoreBridgeClient['getEvidence'], identifier: string,
+                                      deadline: number) {
+  const result = await read(identifier)
+  if (result.status !== 'UNAVAILABLE' || result.reason !== 'bridge_timeout' ||
+      Date.now() + 5000 > deadline) return result
+  return read(identifier)
+}
+
 export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
   const endpoint = new URL(config.endpoint)
   const bridge = new URL(bridgeUrl)
@@ -149,12 +158,20 @@ export function governedCore(config: CoreClientConfig, bridgeUrl: string) {
         const scoped = sessionQueries(authorization, requestId)
         if (!result.constancias.length) return false
         const identifiers = new Set<string>()
+        const deadline = Date.now() + Math.min(config.timeout, 30000)
         for (const { evidencia } of result.constancias) {
           if (!evidencia || evidencia.referencia !== result.referencia_ejecucion ||
               identifiers.has(evidencia.identificador)) return false
           identifiers.add(evidencia.identificador)
-          const lookup = await scoped.getEvidence(evidencia.identificador)
-          if (lookup.status !== 'FOUND' || !isDeepStrictEqual(lookup.response.evidence, evidencia)) return false
+          const started = Date.now()
+          const lookup = await confirmEvidence(id => scoped.getEvidence(id), evidencia.identificador, deadline)
+          if (lookup.status !== 'FOUND' || !isDeepStrictEqual(lookup.response.evidence, evidencia)) {
+            const reason = lookup.status === 'UNAVAILABLE' && lookup.reason === 'bridge_timeout'
+              ? 'timeout' : lookup.status === 'FOUND' ? 'mismatch' : 'unavailable'
+            console.warn(JSON.stringify({event: 'evidence_unconfirmed', reason, ordinal: identifiers.size,
+              correlation: createHash('sha256').update(requestId).digest('hex'), elapsedMs: Date.now() - started}))
+            return false
+          }
         }
         return true
       } catch { return false }
