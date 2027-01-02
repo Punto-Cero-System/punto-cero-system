@@ -31,3 +31,19 @@ export class ExecutionCapacity {
     else this.active--
   }
 }
+
+// Coalesce only concurrently running probes for the same composition. Never
+// cache a completed readiness result or share one between compositions.
+export class InFlightByKey<K extends object, V> {
+  private readonly pending = new WeakMap<K, Promise<V>>()
+
+  run(key: K, work: () => Promise<V>): Promise<V> {
+    const existing = this.pending.get(key)
+    if (existing) return existing
+    const task = Promise.resolve().then(work).finally(() => {
+      if (this.pending.get(key) === task) this.pending.delete(key)
+    })
+    this.pending.set(key, task)
+    return task
+  }
+}

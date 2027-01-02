@@ -33,3 +33,44 @@ test('capacity transfers a slot once and expires stale waiters', async () => {
   assert.equal(await slots.acquire(),true)
   slots.release()
 })
+
+const {InFlightByKey} = require('../dist/execution-capacity')
+test('a 50-request burst bounds remote readiness work before dispatch', async () => {
+  const slots = new ExecutionCapacity(5, 1000)
+  let active = 0, maximum = 0, probes = 0
+  let release
+  const barrier = new Promise(resolve => { release = resolve })
+  const requests = Array.from({length:50}, async () => {
+    if (!(await slots.acquire())) return 429
+    try {
+      active++; maximum = Math.max(active, maximum); probes++
+      await barrier
+      active--
+      return 200
+    } finally { slots.release() }
+  })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(probes,5)
+  release()
+  const statuses = await Promise.all(requests)
+  assert.equal(statuses.filter(s=>s===200).length,10)
+  assert.equal(statuses.filter(s=>s===429).length,40)
+  assert.equal(maximum,5)
+})
+test('readiness shares only in-flight work for the same composition and never a cached verdict', async () => {
+  const single = new InFlightByKey()
+  const key = {}, other = {}
+  let calls = 0, release
+  const wait = new Promise(resolve => { release = resolve })
+  const first = single.run(key, async()=>{calls++; await wait; return true})
+  const repeated = Array.from({length:50},()=>single.run(key,async()=>{calls++;return false}))
+  assert.ok(repeated.every(p=>p===first))
+  assert.equal(await single.run(other,async()=>{calls++;return false}),false)
+  release()
+  assert.ok((await Promise.all(repeated)).every(Boolean))
+  assert.equal(calls,2)
+  assert.equal(await single.run(key,async()=>{calls++;return false}),false)
+  assert.equal(calls,3)
+  await assert.rejects(single.run(key,async()=>{throw Error('probe failure')}))
+  assert.equal(await single.run(key,async()=>true),true)
+})

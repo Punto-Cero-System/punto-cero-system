@@ -1,3 +1,4 @@
+import { InFlightByKey } from './execution-capacity';
 import { governedAuthorities, governedEvidence, currentAdmission } from './governed-authorities';
 import type { ConsumerProofAuthority } from './consumer-proof';
 import { RequestConsumerTrustAuthority, RequestConsumerTrustValidator } from './consumer-proof-context';
@@ -177,27 +178,33 @@ export function productionReady(gates: RuntimeProductionGates): boolean {
     && gates.coreEndpoint && gates.persistence;
 }
 
-export async function refreshReadiness(): Promise<RuntimeComposition> {
+const readinessFlight = new InFlightByKey<RuntimeComposition, RuntimeComposition>();
+
+export function refreshReadiness(): Promise<RuntimeComposition> {
   const current = composition;
-  const [persistent, reachable, sessions] = await Promise.all([
-    database?.verify(), current.governed?.ready(), current.verifierReady?.(),
-  ]);
-  current.gates.persistence = persistent === true;
-  current.gates.coreEndpoint = reachable === true && current.coreClient?.status === 'connected';
-  if (process.env.CORE_HTTP_ENVIRONMENT === 'production') {
-    const available = sessions === true && current.gates.coreEndpoint && !!current.resolveOneSession && !!current.consumerProofAuthority
-    current.gates.consumerRegistry = available && current.gates.persistence
-    current.gates.trust = current.gates.consumerRegistry
-    current.gates.workspaceAdmission = available
-    current.gates.capabilityValidation = available
-    current.gates.licenseValidation = available
-    current.gates.authorization = available
-  }
-  current.ready = current === composition && current.universalAdapter !== undefined
-    && current.coreClient?.status === 'connected'
-    && process.env.CORE_HTTP_ENVIRONMENT === 'production'
-    && productionReady(current.gates);
-  return current;
+  const currentDatabase = database;
+  return readinessFlight.run(current, async () => {
+    const results = await Promise.allSettled([
+      currentDatabase?.verify(), current.governed?.ready(), current.verifierReady?.(),
+    ]);
+    const [persistent, reachable, sessions] = results.map(result => result.status === 'fulfilled' && result.value === true);
+    current.gates.persistence = persistent === true;
+    current.gates.coreEndpoint = reachable === true && current.coreClient?.status === 'connected';
+    if (process.env.CORE_HTTP_ENVIRONMENT === 'production') {
+      const available = sessions === true && current.gates.coreEndpoint && !!current.resolveOneSession && !!current.consumerProofAuthority
+      current.gates.consumerRegistry = available && current.gates.persistence
+      current.gates.trust = current.gates.consumerRegistry
+      current.gates.workspaceAdmission = available
+      current.gates.capabilityValidation = available
+      current.gates.licenseValidation = available
+      current.gates.authorization = available
+    }
+    current.ready = current === composition && current.universalAdapter !== undefined
+      && current.coreClient?.status === 'connected'
+      && process.env.CORE_HTTP_ENVIRONMENT === 'production'
+      && productionReady(current.gates);
+    return current;
+  });
 }
 
 function readPemFile(path: string | undefined, marker: string): boolean {

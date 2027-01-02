@@ -129,53 +129,72 @@ async function handleExecuteQuery(
   const localTest = process.env.CORE_HTTP_ENVIRONMENT === 'test'
     && process.env.CORE_HTTP_ALLOW_INSECURE_LOOPBACK === 'true'
     && req.socket.remoteAddress === '127.0.0.1'
-  const ready = localTest || (await refreshReadiness()).ready
-  // Explicit local proof diagnostic: verifies the same signed execution
-  // envelope but never dispatches an operation and never returns HTTP 200.
-  const proofDiagnostic = !ready && process.env.CORE_HTTP_ENVIRONMENT === 'development'
-    && process.env.RUNTIME_CONSUMER_PROOF_DIAGNOSTIC === 'true'
-    && req.socket.remoteAddress === '127.0.0.1'
-  if (!ready && !proofDiagnostic) {
-    sendJson(res, 503, { status: 'composition_not_ready' })
-    return
-  }
-
-  const runtimeOperation: RuntimeApplicationOperation = {
-    kind: 'core-execution',
-    request: {
-      requestId: typeof operation.request.requestId === 'string'
-        ? operation.request.requestId
-        : requestId,
-      consumerId,
-      timestamp: typeof operation.request.timestamp === 'string'
-        ? operation.request.timestamp
-        : new Date().toISOString(),
-      payload: operation.request.payload,
-    },
-  }
-
-  const integrationRequest: ConsumerIntegrationRequest<
-    RuntimeApplicationOperation,
-    ConsumerInitialContext
-  > = {
-    requestId,
-    consumerId,
-    principalReference: body.principalReference,
-    credentialReference: body.credentialReference,
-    ...(body.identityReference === undefined
-      ? {}
-      : { identityReference: body.identityReference }),
-    ...(body.contextReference === undefined
-      ? {}
-      : { contextReference: body.contextReference }),
-    integrationMetadata: body.integrationMetadata,
-    initialContext: {},
-    operation: runtimeOperation,
-  }
-
   const started = Date.now()
   let slot = false
   try {
+    // Bound remote readiness probes as well as authority resolution/dispatch.
+    // Excess traffic must not make a healthy composition fail readiness.
+    if (!localTest) {
+      slot = await executionCapacity.acquire()
+      if (!slot) {
+        sendJson(res, 429, { status: 'runtime_busy', admitted: false })
+        return
+      }
+      if (res.destroyed) return
+    }
+    let ready = localTest
+    if (!localTest) {
+      try {
+        const refreshed = await refreshReadiness()
+        ready = refreshed === composition && refreshed.ready
+      } catch {
+        sendJson(res, 503, { status: 'composition_not_ready' })
+        return
+      }
+    }
+    // Explicit local proof diagnostic: verifies the same signed execution
+    // envelope but never dispatches an operation and never returns HTTP 200.
+    const proofDiagnostic = !ready && process.env.CORE_HTTP_ENVIRONMENT === 'development'
+      && process.env.RUNTIME_CONSUMER_PROOF_DIAGNOSTIC === 'true'
+      && req.socket.remoteAddress === '127.0.0.1'
+    if (!ready && !proofDiagnostic) {
+      sendJson(res, 503, { status: 'composition_not_ready' })
+      return
+    }
+
+    const runtimeOperation: RuntimeApplicationOperation = {
+      kind: 'core-execution',
+      request: {
+        requestId: typeof operation.request.requestId === 'string'
+          ? operation.request.requestId
+          : requestId,
+        consumerId,
+        timestamp: typeof operation.request.timestamp === 'string'
+          ? operation.request.timestamp
+          : new Date().toISOString(),
+        payload: operation.request.payload,
+      },
+    }
+
+    const integrationRequest: ConsumerIntegrationRequest<
+      RuntimeApplicationOperation,
+      ConsumerInitialContext
+    > = {
+      requestId,
+      consumerId,
+      principalReference: body.principalReference,
+      credentialReference: body.credentialReference,
+      ...(body.identityReference === undefined
+        ? {}
+        : { identityReference: body.identityReference }),
+      ...(body.contextReference === undefined
+        ? {}
+        : { contextReference: body.contextReference }),
+      integrationMetadata: body.integrationMetadata,
+      initialContext: {},
+      operation: runtimeOperation,
+    }
+
     const adapter = composition.universalAdapter
     const dispatch = () => adapter.execute(integrationRequest)
     // Test loopback still exercises the existing trust rejection pipeline, but
@@ -205,11 +224,6 @@ async function handleExecuteQuery(
         return
       }
       if (!proofDiagnostic) {
-        slot = await executionCapacity.acquire()
-        if (!slot) {
-          sendJson(res, 429, {status: 'runtime_busy', admitted: false})
-          return
-        }
         if (res.destroyed || composition !== getRuntimeComposition() || !composition.ready) {
           if (!res.destroyed) sendJson(res, 503, {status: 'composition_not_ready'})
           return
