@@ -1,4 +1,5 @@
 import { ExecutionCapacity } from './execution-capacity'
+import { sendJson } from './response-boundary'
 import { createServer as createHttpsServer } from 'node:https'
 import { readFileSync } from 'node:fs'
 import { withinAdmission } from './governed-authorities'
@@ -34,18 +35,6 @@ interface SystemRuntimeConfig {
 const artifact = readArtifact()
 let server: http.Server
 let readyState: 'healthy' | 'unhealthy' | 'degraded' = 'unhealthy'
-
-function sendJson(
-  res: http.ServerResponse,
-  status: number,
-  body: Record<string, unknown>,
-): void {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Cache-Control': 'no-store',
-  })
-  res.end(JSON.stringify({ ...body, timestamp: new Date().toISOString() }))
-}
 
 function readJsonBody(req: http.IncomingMessage): Promise<{ body: Record<string, unknown>; bodyDigest: string; rawBody: string }> {
   return new Promise((resolve, reject) => {

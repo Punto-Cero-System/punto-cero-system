@@ -2,7 +2,7 @@ name: Runtime CI
 
 on:
   push:
-    branches: [development/runtime-04-chatgpt]
+    branches: [development/runtime-04-chatgpt, development/pcs-production-closure-02]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,9 @@ jobs:
 
       - name: Verify Runtime certification and readiness
         run: node --test apps/system-runtime/test/certification.test.cjs apps/system-runtime/test/readiness.test.cjs apps/system-runtime/test/governed-authorities.test.cjs
+
+      - name: Verify response serialization and bounded evidence recovery
+        run: node --test apps/system-runtime/test/response-boundary.test.cjs apps/system-runtime/test/evidence-recovery.test.cjs
 
       - name: Run identity diagnostic HTTP regression
         run: node --test apps/system-runtime/test/identity-resolution.test.cjs
