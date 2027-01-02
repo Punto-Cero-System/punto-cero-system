@@ -34,7 +34,7 @@ jobs:
           echo "SOURCE_DOCKERFILE_BLOB=$(git hash-object "$DOCKERFILE")"
           echo "SOURCE_IGNORE_BLOB=$(git hash-object "$BUILD_CONTEXT/.dockerignore")"
           python - "$work" <<'PY'
-          import os,pathlib,re,secrets,subprocess,sys
+          import json,os,pathlib,re,secrets,subprocess,sys
           w=pathlib.Path(sys.argv[1]); root=w/"src"
           df=root/os.environ["DOCKERFILE"]; context=root/os.environ["BUILD_CONTEXT"]
           lines=df.read_text().splitlines(keepends=True)
@@ -57,6 +57,7 @@ jobs:
                   if alias: aliases.add(alias.lower())
               output.append(line)
           assert pinned, "no external base inputs"
+          (w/"pinned-bases.json").write_text(json.dumps(pinned,sort_keys=True))
           df.write_text("".join(output))
           marker=secrets.token_hex(32).encode()
           (w/"marker").write_bytes(marker)
@@ -123,6 +124,67 @@ jobs:
           set -euo pipefail
           docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint /usr/local/bin/node pcs-app:local -e 'if(process.getuid()!==1000||process.getgid()!==1000)process.exit(1); console.log("NODE",process.version)'
           echo NONROOT_NATIVE_PROBE_PASS
+      - name: Map every final ELF file to an immutable source base and package owner
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pcs-app"
+          test -s "$work/archive-config-id"
+          python - "$work" <<'PY'
+          import collections,hashlib,json,pathlib,subprocess,sys,tarfile
+          w=pathlib.Path(sys.argv[1]); sources=json.loads((w/"pinned-bases.json").read_text())
+          engine=(w/"engine-image-id").read_text().strip()
+          def export_image(image, destination):
+              cid=subprocess.check_output(["docker","create","--entrypoint","/bin/true",image],text=True).strip()
+              try:
+                  subprocess.run(["docker","export","--output",str(destination),cid],check=True)
+              finally:
+                  subprocess.run(["docker","rm","-v",cid],check=True,stdout=subprocess.DEVNULL)
+          def inventory(path):
+              result={}
+              with tarfile.open(path,"r:*") as ar:
+                  for member in ar:
+                      if not member.isfile(): continue
+                      src=ar.extractfile(member)
+                      magic=src.read(4)
+                      if magic!=b"\x7fELF": continue
+                      h=hashlib.sha256(magic)
+                      while chunk:=src.read(1024*1024): h.update(chunk)
+                      result["/"+member.name.lstrip("./")]=h.hexdigest()
+              return result
+          export_image(engine,w/"final-fs.tar")
+          final=inventory(w/"final-fs.tar")
+          assert final,"final native inventory empty"
+          lookup=collections.defaultdict(list)
+          for index,digest in enumerate(dict.fromkeys(sources.values())):
+              archive=w/f"base-{index}.tar"
+              export_image(digest,archive)
+              for path,sha in inventory(archive).items():
+                  lookup[sha].append((digest,path))
+              archive.unlink()
+          mapped=0; unknown=0; rows=[]
+          for path,sha in sorted(final.items()):
+              matches=lookup[sha]
+              if matches:
+                  mapped+=1
+                  # Prefer matching source path; choose deterministic provenance.
+                  digest,origin=sorted(matches,key=lambda item:(item[1]!=path,item))[0]
+                  owner=subprocess.run(["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges","--entrypoint","/sbin/apk",digest,"info","--who-owns",origin],capture_output=True,text=True)
+                  package=owner.stdout.strip() if owner.returncode==0 and " is owned by " in owner.stdout else None
+                  if not package: unknown+=1
+                  row={"path":path,"sha256":sha,"base":digest,"source_path":origin,"package_owner":package}
+              else:
+                  unknown+=1
+                  row={"path":path,"sha256":sha,"base":None,"source_path":None,"package_owner":None}
+              rows.append(row)
+              print("NATIVE_COMPONENT",json.dumps(row,sort_keys=True))
+          payload=json.dumps(rows,sort_keys=True,separators=(",",":")).encode()
+          print("NATIVE_INVENTORY",len(rows),"EXACT_BASE_MATCHES",mapped,"UNRESOLVED_PACKAGE_OWNERS",unknown,"SHA256",hashlib.sha256(payload).hexdigest())
+          assert mapped==len(rows),"HOLD native files lack exact source provenance"
+          # Matching bytes is not proof of vulnerability clearance; preserve the scan gate.
+          (w/"final-fs.tar").unlink()
+          PY
       - name: Verify image archive scan and SBOM inventory; keep strict HOLD
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
